@@ -1,5 +1,61 @@
 # Lab 01 — AI Impact on Students EDA
 
+## Web showcase GPA (Streamlit)
+
+Từ thư mục gốc, dùng Python 3.13 (môi trường đã kiểm thử):
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-showcase.txt
+python -m streamlit run app/app.py
+```
+
+Mở `http://localhost:8501`. Chọn **Thử dự đoán**, chọn thuật toán, sửa một đầu vào
+hoặc bấm **Điền dữ liệu mẫu**. GPA và đường dự đoán cập nhật ngay. Chuyển sang
+**So sánh** để dùng lại hồ sơ vừa nhập và xem MAE, RMSE, R² trên cùng tập validation.
+
+Ứng dụng dùng sáu model đã lưu trong `outputs/`:
+Simple (M01–M05 `raw_ols`, không clipping), Interaction, Piecewise (S6),
+Polynomial, Ridge và Elastic Net. Dropdown hiển thị tiếng Việt nhưng chuyển
+giá trị gốc cho pipeline. Piecewise S6 dùng adapter inference để tải các
+transformer được notebook lưu dưới `__main__`; trường năm học và quy định được
+map về mức số như lúc notebook huấn luyện, không fit lại.
+Simple cho chọn biến đầu vào: M01 dùng giờ AI, M02 dùng giờ tự học, M03 dùng GPA
+trước học kỳ (mặc định), M04 dùng số công cụ và M05 dùng mức phụ thuộc AI.
+Mỗi biến thể là một hồi quy đơn chỉ dùng **một biến**. Các artifact Simple đã fit
+trên train + validation, nên web chỉ dùng chúng để thử profile và so sánh trên
+một hồ sơ, **không** chấm lại trên validation.
+Ridge dùng estimator đã fit bên trong pipeline lưu sẵn để dự đoán **không clipping**;
+artifact không bị chỉnh sửa hay fit lại. Do đó RMSE validation trên web là của
+bản no-clip (xấp xỉ 0.16076), khác RMSE của bản clip trong `outputs/ridge/metrics.json`
+(xấp xỉ 0.15885). Dự đoán ngoài miền GPA 0–4 được giữ nguyên, không tự điều chỉnh.
+
+Các model được đọc từ artifact của bản `main` tại `b472b8d`; không cần chạy lại notebook.
+Nếu một file bị thiếu, khôi phục
+file tương ứng từ bản clone. Các cột đầu vào lấy từ train; SHA-256 của train và
+validation được kiểm tra theo `data/metadata.json`. Web không dùng dữ liệu test.
+Riêng Ridge của snapshot này có `refit_on_trval=false`, `n_fit=35000` trong
+`outputs/ridge/metrics.json`. Artifact Ridge dùng sklearn 1.7.2 nên sklearn 1.9.1
+báo cảnh báo khi tải; test showcase đối chiếu GPA mẫu và RMSE validation đã lưu.
+
+Kiểm thử luồng giao diện: `python -m pytest -q tests/test_showcase.py`.
+
+## Elastic Net Regression — trạng thái hiện tại
+
+Notebook: `notebooks/elastic_net_regression.ipynb`; mã nguồn chính nằm trong `src/lab01_ml/features/elastic_net_features.py` và `src/lab01_ml/models/`. Các file chia sẵn trong `data/splits/` được kiểm tra với `data/assignments.csv` và `data/metadata.json`; không tự tạo hoặc ghi đè split.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts/build_elastic_net_notebook.py
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe scripts/execute_elastic_net_notebook.py
+```
+
+Lệnh cuối chạy notebook trong kernel sạch bằng `nbclient`. Đầu ra và notebook đã chạy nằm trong `outputs/elastic_net/`. Khi chưa có xác nhận split chung, notebook chỉ thực hiện 5-fold CV trên `train` và đánh giá trên `validation`, ghi rõ `final test: not executed` và không đọc target test. Chỉ sau khi nhóm thực sự xác nhận split và protocol, người chạy có thể đặt `$env:LAB_GROUP_SPLIT_APPROVED = 'yes'` trước lệnh thực thi để cho phép đánh giá test sau model lock; không dùng test chọn model.
+
+Model joblib được lưu tại `outputs/elastic_net/models/selected_elastic_net_pipeline.joblib`, nhận đầu vào là đúng 12 raw features thuộc nhóm A–D. Kết quả mô tả liên hệ trên dữ liệu synthetic, không chứng minh tác động nhân quả.
+
 ## Interaction Linear Regression — trạng thái hiện tại
 
 Notebook: `notebooks/interaction_linear_regression.ipynb`; mã nguồn chính nằm trong `src/lab01_ml/features/engineering.py` và `src/lab01_ml/models/`. Các file chia sẵn trong `data/splits/` được kiểm tra với `data/assignments.csv` và `data/metadata.json`; không tự tạo hoặc ghi đè split. Metadata mô tả split hiện tại khác split EDA gốc, và xác nhận split chung của nhóm vẫn đang chờ.
@@ -15,6 +71,27 @@ Notebook: `notebooks/interaction_linear_regression.ipynb`; mã nguồn chính n�
 Lệnh cuối chạy notebook trong kernel sạch bằng `nbclient`. Đầu ra và notebook đã chạy nằm trong `outputs/interaction/`. Khi chưa có xác nhận split chung, notebook chỉ thực hiện CV/validation, ghi rõ `final test: not executed` và không đọc target test. Chỉ sau khi nhóm thực sự xác nhận split và protocol, người chạy có thể đặt `$env:LAB_GROUP_SPLIT_APPROVED = 'yes'` trước lệnh thực thi để cho phép đánh giá test sau model lock; không dùng test chọn model. Với Kaggle/Colab, mount repo và dữ liệu chia sẵn, cài requirements rồi chạy hai script Python tương ứng từ thư mục gốc; không có GPU hay tải dataset mặc định.
 
 Model joblib chỉ được tải từ tệp do chính nhóm tạo và tin cậy. Kết quả mô tả liên hệ trên dữ liệu synthetic, không chứng minh tác động nhân quả; thời điểm có sẵn của Anxiety/Dependency và các biến khác cần được xác minh.
+
+## Polynomial Linear Regression — trạng thái hiện tại
+
+Notebook: `notebooks/sources/polynomial_linear_regression/polynomial_linear_regression.ipynb` (và bản liên kết `notebooks/polynomial_linear_regression.ipynb`); mã nguồn pipeline đóng gói nằm trong `src/lab01_ml/models/factory.py` (`create_polynomial_pipeline`). Mô hình khảo sát bậc đa thức từ $d=1$ đến $d=6$ trên 4 biến số liên tục trọng tâm kết hợp OLS, Ridge và Lasso. Các file dữ liệu trong `data/` được kiểm tra toàn vẹn mã băm SHA-256 với `data/metadata.json` và `data/assignments.csv`.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts/build_polynomial_notebook.py
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p 'test_*.py'
+.\.venv\Scripts\python.exe scripts/execute_polynomial_notebook.py
+```
+
+Lệnh cuối chạy notebook trong kernel sạch bằng `nbclient`. Đầu ra và notebook đã chạy nằm trong `outputs/polynomial/`. Khi chưa có xác nhận split chung, notebook chỉ thực hiện phân tích trên `train` và đối chiếu trên `validation`, ghi rõ `[TEST STATUS] Tap Test duoc giu kin (HELD OUT / LOCKED)`. Khi đặt biến môi trường `$env:LAB_GROUP_SPLIT_APPROVED = 'yes'`, mô hình tối ưu đã khóa (Polynomial Ridge Degree 4, $\alpha=50.0$) sẽ được đánh giá duy nhất trên tập test và lưu vào `outputs/polynomial/metrics.json`.
+
+Model joblib được lưu tại `outputs/polynomial/models/selected_polynomial_pipeline.joblib`, nhận đầu vào là đúng 12 raw features thuộc nhóm A–D. Toàn bộ các biến nguy cơ rò rỉ (`Student_ID`, `Skill_Retention_Score`, `Burnout_Risk_Level`, `GPA_Change`) bị loại trừ nghiêm ngặt.
+
+## Ridge Regression - trạng thái hiện tại
+
+Notebook: `notebooks/sources/rigde_regression/ridge_regression.ipynb`; cột, tiền xử lý và pipeline dùng chung nằm trong `src/lab01_ml/models/ridge.py`. Notebook tự tìm repo root (`pyproject.toml` + `data/train/dataset.csv`), đọc split có sẵn trong `data/` và kiểm tra SHA-256 với `data/metadata.json`. Chạy bằng **Restart Kernel → Run All**.
+
+α được chọn trên `validation` theo quy tắc 1-SE (α ≈ 518), sau đó refit trên train + validation. Đầu ra nằm trong `outputs/ridge/`: `figures/`, `tables/`, `metrics.json` và model `models/ridge_pipeline.joblib` (11 raw features, clip dự đoán ở 4.0). Muốn `joblib.load` model cần import được `lab01_ml.models.ridge` (thêm `src/` vào `sys.path`).
 
 Notebook chính: [notebooks/kaggle/01_eda.ipynb](notebooks/kaggle/01_eda.ipynb). Yêu cầu được triển khai theo [brief.md](brief.md).
 
