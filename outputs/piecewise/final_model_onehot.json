@@ -1,0 +1,10 @@
+{
+  "selected_model": "S6",
+  "predictor_terms": 56,
+  "fit_scope": "train",
+  "selected_by": "user",
+  "model_path": "outputs/piecewise/runs/20261127_091846_736d882c/s6_train_only.joblib",
+  "model_sha256": "cc5d36b20717a8259a43bc3720493f2a2cd866f6a7f3d53c0d6bc9430d3920e6",
+  "metrics_path": "outputs/piecewise/runs/20261127_091846_736d882c/s6_metrics.json",
+  "selected_at_utc": "2026-11-27T09:18:48.467265+00:00"
+}

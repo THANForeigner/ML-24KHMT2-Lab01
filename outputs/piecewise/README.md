@@ -1,7 +1,7 @@
 # Piecewise outputs
 
-- `final_model.json`: lựa chọn S6 và SHA-256 của model.
-- `runs/`: model S6, metrics, bảng so sánh và biểu đồ dùng trong báo cáo.
-- `s6_test/`: model lock và metrics đánh giá S6 trên test.
+- `final_model_onehot.json`: model S6 được chọn và SHA-256.
+- `runs/`: model, metrics, bảng so sánh và biểu đồ.
+- `s6_onehot_test/`: kết quả test của model được chọn khi được chạy.
 
-Notebook tạo thư mục run mới khi chạy và giữ nguyên model đã chọn.
+Notebook tạo thư mục run riêng và giữ nguyên model đã chọn.
