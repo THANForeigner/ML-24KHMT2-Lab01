@@ -327,10 +327,10 @@ Mỗi mục "Cơ sở lựa chọn" gồm 4 phần: quan sát, giả thuyết, p
 ### 3.2 Ridge Regression
 
 - **Cơ sở lựa chọn (từ EDA):**
-  - **Quan sát:** 12 biến gốc có VIF lớn nhất 2.77 (T28). Ma trận 54 term (thêm Hc² và 14 tương tác) có VIF lớn nhất 9.57 và 7 term có VIF trên 5. Có 5 mức dưới 1,000 mẫu, ít nhất là Dependency = 10 với 138 mẫu.
-  - **Giả thuyết:** phạt L2 giảm độ dao động hệ số ở các term tương quan và mức hiếm, mà RMSE không kém OLS quá 1 SE.
-  - **Phép thử:** Ridge và OLS trên cùng 54 term; α chọn theo 1-SE; bootstrap 200 lần trên train để đo SD hệ số.
-  - **Kết quả:** đúng về ổn định, không đúng về sai số. SD giảm ở 53/54 hệ số: 8 term U × K giảm 42 - 48%, Dependency = 10 giảm 71%. RMSE validation kém OLS 0.00101 (SE ghép cặp 0.00015). Nhóm dùng Ridge để diễn giải hệ số (mục 4.4) và trong app vì hệ số ổn định hơn; về sai số dự đoán, Ridge không tốt hơn OLS.
+  - Quan sát: 12 biến gốc có VIF lớn nhất 2.77 (T28). Ma trận 54 term (thêm Hc² và 14 tương tác) có VIF lớn nhất 9.57 và 7 term có VIF trên 5. Có 5 mức dưới 1,000 mẫu, ít nhất là Dependency = 10 với 138 mẫu.
+  - Giả thuyết: phạt L2 giảm độ dao động hệ số ở các term tương quan và mức hiếm, mà RMSE không kém OLS quá 1 SE.
+  - Phép thử: Ridge và OLS trên cùng 54 term; α chọn theo 1-SE; bootstrap 200 lần trên train để đo SD hệ số.
+  - Kết quả: đúng về ổn định, không đúng về sai số. SD giảm ở 53/54 hệ số: 8 term U × K giảm 42 - 48%, Dependency = 10 giảm 71%. RMSE validation kém OLS 0.00101 (SE ghép cặp 0.00015). Nhóm dùng Ridge để diễn giải hệ số (mục 4.4) và trong app vì hệ số ổn định hơn; về sai số dự đoán, Ridge không tốt hơn OLS.
 - **Mục tiêu:** giữ thông tin của mọi biến có ý nghĩa, kiểm tra xem phạt L2 có làm hệ số ổn định hơn và giữ hoặc cải thiện khả năng tổng quát hóa so với OLS không.
 - **Feature Engineering:** E0 + E1 + E2 theo kế hoạch: thêm Hc² (E1) và 14 term tương tác Hc × U, Hc × K, U × K (E2) vào 39 term main effect, tổng 54 term. Đây đúng là tập ứng viên EN3 của Elastic Net (dùng lại `ElasticNetFeatures("EN3")`). Pc² (tùy chọn trong E1) không dùng, để cùng tập với Elastic Net; E3 tùy chọn, không thử. Tập đặc trưng này kiểm tra trực tiếp luận điểm "L2 có ích khi có nhiều term tương quan"; kết quả ở mục 4.3.
 
@@ -355,10 +355,10 @@ Mỗi mục "Cơ sở lựa chọn" gồm 4 phần: quan sát, giả thuyết, p
 ### 3.3 Interaction Linear Regression
 
 - **Cơ sở lựa chọn (từ EDA):**
-  - **Quan sát:** GPA trung bình chênh tới 0.103 giữa các Use Case và 0.055 giữa các mức Prompt Skill (T21, T22). Ở F33, độ dốc theo giờ AI của nhóm Advanced dương, nhóm Beginner gần phẳng. Đây là trung bình chưa điều chỉnh theo biến khác.
-  - **Giả thuyết:** G1, độ dốc giờ AI khác nhau theo Prompt Skill (H × K). G2, khác nhau theo Use Case (H × U). G3, chênh lệch giữa các Use Case phụ thuộc Prompt Skill (U × K).
-  - **Phép thử:** thêm lần lượt I0 → I4, so sánh CV ghép cặp trên cùng fold, chọn theo 1-SE; F-test lồng nhau cho từng bước.
-  - **Kết quả:** G1 bị bác bỏ về mặt thực tiễn: CV giảm 0.00001, partial R² 0.0005; p = 1.4e-4 chỉ do n = 35,000. G2 và G3 được giữ: CV giảm 0.0064 và 0.0032, cải thiện ở 5/5 fold, partial R² 0.078 và 0.042. I3 và I4 nằm trong 1 SE của nhau, chọn I3 vì ít term hơn. Khi đã có H × U, độ dốc giữa các mức Prompt Skill trong cùng Use Case chỉ chênh tối đa 0.0008 GPA/giờ (bảng độ dốc ở mục 4.4).
+  - Quan sát: GPA trung bình chênh tới 0.103 giữa các Use Case và 0.055 giữa các mức Prompt Skill (T21, T22). Ở F33, độ dốc theo giờ AI của nhóm Advanced dương, nhóm Beginner gần phẳng. Đây là trung bình chưa điều chỉnh theo biến khác.
+  - Giả thuyết: G1, độ dốc giờ AI khác nhau theo Prompt Skill (H × K). G2, khác nhau theo Use Case (H × U). G3, chênh lệch giữa các Use Case phụ thuộc Prompt Skill (U × K).
+  - Phép thử: thêm lần lượt I0 → I4, so sánh CV ghép cặp trên cùng fold, chọn theo 1-SE; F-test lồng nhau cho từng bước.
+  - Kết quả: G1 bị bác bỏ về mặt thực tiễn: CV giảm 0.00001, partial R² 0.0005; p = 1.4e-4 chỉ do n = 35,000. G2 và G3 được giữ: CV giảm 0.0064 và 0.0032, cải thiện ở 5/5 fold, partial R² 0.078 và 0.042. I3 và I4 nằm trong 1 SE của nhau, chọn I3 vì ít term hơn. Khi đã có H × U, độ dốc giữa các mức Prompt Skill trong cùng Use Case chỉ chênh tối đa 0.0008 GPA/giờ (bảng độ dốc ở mục 4.4).
 - **Mục tiêu:** kiểm tra liên hệ giữa giờ AI, mục đích sử dụng và kỹ năng prompt với Post GPA có thay đổi theo nhóm sinh viên không. Không diễn giải thành tác động nhân quả.
 - **Feature Engineering:** E0 (one-hot theo mức tham chiếu, chỉ trừ tâm) + E2 làm trọng tâm. I1 - I3 thêm dần 14 term ưu tiên (Hc × K, Hc × U, U × K); I4 thêm 2 term mở rộng Hc × Pc và Hc × Sc. Không dùng E1, E3 để tách riêng đóng góp của tương tác. Ưu tiên tương tác hai chiều; không nhân các mức ordinal dạng số.
 
@@ -392,10 +392,10 @@ Mỗi mục "Cơ sở lựa chọn" gồm 4 phần: quan sát, giả thuyết, p
 ### 3.4 Piecewise Linear Regression
 
 - **Cơ sở lựa chọn (từ EDA):**
-  - **Quan sát:** mean GPA Change theo 4 nhóm giờ AI là 0.187, 0.205, 0.229, 0.189 (T23, F32). Giờ AI lệch phải, skewness 1.61 (T35). 9.63% train có Post GPA = 4.0 (T18).
-  - **Giả thuyết:** độ dốc theo giờ AI đổi tại một số ngưỡng; độ dốc theo Pre GPA đổi ở vùng GPA cao.
-  - **Phép thử:** S0 → S6 trên cùng 5 fold, so sánh ghép cặp. Knot giờ AI đặt ở phân vị 25/50/75% để mỗi đoạn có khoảng 8,750 mẫu (đây là lựa chọn thiết kế; mô hình không ước lượng vị trí điểm gãy). Knot Pre GPA chọn bằng CV trong phân vị 50/75/90%.
-  - **Kết quả:** hinge giờ AI có đóng góp nhỏ nhưng ổn định: S0 → S1 giảm 0.0012, S1 → S2 giảm 0.0002, cả hai cải thiện ở 5/5 fold. Hinge Pre GPA (knot 3.52) giảm 0.0021. Phần cải thiện lớn nhất đến từ tương tác: S3 → S4 (giờ AI × Use Case) giảm 0.0074, S5 → S6 (U × K) giảm 0.0034. Hinge cho Tool, Dependency, Anxiety (S5) chỉ giảm 0.0001 (`outputs/piecewise/tables/paired_cv_rmse.csv`).
+  - Quan sát: mean GPA Change theo 4 nhóm giờ AI là 0.187, 0.205, 0.229, 0.189 (T23, F32). Giờ AI lệch phải, skewness 1.61 (T35). 9.63% train có Post GPA = 4.0 (T18).
+  - Giả thuyết: độ dốc theo giờ AI đổi tại một số ngưỡng; độ dốc theo Pre GPA đổi ở vùng GPA cao.
+  - Phép thử: S0 → S6 trên cùng 5 fold, so sánh ghép cặp. Knot giờ AI đặt ở phân vị 25/50/75% để mỗi đoạn có khoảng 8,750 mẫu (đây là lựa chọn thiết kế; mô hình không ước lượng vị trí điểm gãy). Knot Pre GPA chọn bằng CV trong phân vị 50/75/90%.
+  - Kết quả: hinge giờ AI có đóng góp nhỏ nhưng ổn định: S0 → S1 giảm 0.0012, S1 → S2 giảm 0.0002, cả hai cải thiện ở 5/5 fold. Hinge Pre GPA (knot 3.52) giảm 0.0021. Phần cải thiện lớn nhất đến từ tương tác: S3 → S4 (giờ AI × Use Case) giảm 0.0074, S5 → S6 (U × K) giảm 0.0034. Hinge cho Tool, Dependency, Anxiety (S5) chỉ giảm 0.0001 (`outputs/piecewise/tables/paired_cv_rmse.csv`).
 - **Mục tiêu:** kiểm tra linear spline có biểu diễn quan hệ linh hoạt hơn đa thức bậc 2 toàn cục, trong khi vẫn tuyến tính theo hệ số hồi quy, hay không.
 - **Feature Engineering:** E0 (one-hot, điền thiếu, knot xác định trên train) + E3 làm trọng tâm: 3 hinge giờ AI tại các phân vị ở T23 (S2), giữ H để học độ dốc đoạn đầu; hinge Pre GPA với knot chọn bằng CV (S3). E2 tùy chọn: H và các hinge × U, giữ main effects (S4). Không dùng E1, để so sánh với Polynomial trên cùng main effects. Hai bước S5 (hinge cho Tool Diversity, Dependency, Anxiety) và S6 (U × K, lấy từ nhóm E2 chung) nằm ngoài kế hoạch ban đầu.
 
@@ -428,10 +428,10 @@ Mỗi mục "Cơ sở lựa chọn" gồm 4 phần: quan sát, giả thuyết, p
 ### 3.5 Polynomial Regression
 
 - **Cơ sở lựa chọn (từ EDA):**
-  - **Quan sát:** Pearson giữa giờ AI và Post GPA là -0.019 (T19), nhưng mean GPA Change theo nhóm giờ tăng rồi giảm (T23, F32). Thêm Hc² vào OLS thăm dò giảm RMSE validation từ 0.15711 xuống 0.15632 (T35, F53). 9.63% train có Post GPA = 4.0 (T18).
-  - **Giả thuyết:** quan hệ với các biến liên tục có độ cong; tăng bậc giảm sai số đến khi phương sai lấn át.
-  - **Phép thử:** bậc 1 - 6 × OLS/Ridge/Lasso, chọn theo validation; F-test bỏ Hc² khỏi mô hình 54 term.
-  - **Kết quả:** đúng. Hc² có đóng góp có điều kiện: F = 392, partial R² 0.011. Validation RMSE giảm đến bậc 4 (0.15636) rồi tăng ở bậc 5 - 6. Bậc 4 vẫn kém I3 (0.14758), vì mô hình đa thức không có tương tác với biến phân loại.
+  - Quan sát: Pearson giữa giờ AI và Post GPA là -0.019 (T19), nhưng mean GPA Change theo nhóm giờ tăng rồi giảm (T23, F32). Thêm Hc² vào OLS thăm dò giảm RMSE validation từ 0.15711 xuống 0.15632 (T35, F53). 9.63% train có Post GPA = 4.0 (T18).
+  - Giả thuyết: quan hệ với các biến liên tục có độ cong; tăng bậc giảm sai số đến khi phương sai lấn át.
+  - Phép thử: bậc 1 - 6 × OLS/Ridge/Lasso, chọn theo validation; F-test bỏ Hc² khỏi mô hình 54 term.
+  - Kết quả: đúng. Hc² có đóng góp có điều kiện: F = 392, partial R² 0.011. Validation RMSE giảm đến bậc 4 (0.15636) rồi tăng ở bậc 5 - 6. Bậc 4 vẫn kém I3 (0.14758), vì mô hình đa thức không có tương tác với biến phân loại.
 - **Mục tiêu:** kiểm tra cơ sở đa thức có cải thiện khả năng biểu diễn quan hệ phi tuyến và giảm sai số so với OLS main effects không.
 - **Feature Engineering:** kế hoạch là E0 + E1 làm trọng tâm: Hc² (ưu tiên vì T35 đã có kết quả validation), Pc² (tùy chọn), Hc³ (mở rộng nếu bậc 2 chưa đủ); giữ Hc, Pc làm main effects; không tạo đa thức trên dummy; không dùng E2, E3 để tách riêng ảnh hưởng của đa thức. **Bản cài đặt rộng hơn kế hoạch:** `PolynomialFeatures` bậc 1 - 6 trên cả 4 biến liên tục (P, S, H, Tool Diversity), gồm cả lũy thừa và tích chéo giữa chúng (ví dụ P × H, H² × S). Ở bậc 4 có 69 term đa thức, cộng 34 cột dummy và `Paid_Subscription` thành 104 đặc trưng. Như vậy mô hình chọn chứa cả tương tác giữa các biến liên tục, không chỉ Hc² và Pc². Đa thức vẫn chỉ áp dụng trên biến liên tục, không trên dummy.
 
@@ -452,10 +452,10 @@ Mỗi mục "Cơ sở lựa chọn" gồm 4 phần: quan sát, giả thuyết, p
 ### 3.6 Elastic Net
 
 - **Cơ sở lựa chọn (từ EDA):**
-  - **Quan sát:** Pre GPA có Pearson 0.926, các biến AI có tương quan biên gần 0 (T19, T20). One-hot tạo 39 term, riêng Dependency và Anxiety chiếm 18 (46.2%).
-  - **Giả thuyết:** một phần đáng kể trong 54 term không có đóng góp có điều kiện; phạt L1 loại được chúng mà CV RMSE không tăng quá 1 SE.
-  - **Phép thử:** lưới α × l1_ratio, chọn cấu hình thưa nhất trong 1 SE; đếm số fold chọn mỗi term.
-  - **Kết quả:** đúng. Mô hình chọn (α = 0.001) giữ 35/54 hệ số và nằm trong ngưỡng 1-SE (số liệu ở phần Cách chọn). 26 term được chọn ở cả 5 fold; 11 term không fold nào chọn, ví dụ Hc × Beginner và các mức Anxiety 4, 5 (`outputs/elastic_net/tables/selection_frequency.csv`). F-test độc lập cho cùng kết luận với Tool_Diversity (p = 0.90) và Major (p = 0.11).
+  - Quan sát: Pre GPA có Pearson 0.926, các biến AI có tương quan biên gần 0 (T19, T20). One-hot tạo 39 term, riêng Dependency và Anxiety chiếm 18 (46.2%).
+  - Giả thuyết: một phần đáng kể trong 54 term không có đóng góp có điều kiện; phạt L1 loại được chúng mà CV RMSE không tăng quá 1 SE.
+  - Phép thử: lưới α × l1_ratio, chọn cấu hình thưa nhất trong 1 SE; đếm số fold chọn mỗi term.
+  - Kết quả: đúng. Mô hình chọn (α = 0.001) giữ 35/54 hệ số và nằm trong ngưỡng 1-SE (số liệu ở phần Cách chọn). 26 term được chọn ở cả 5 fold; 11 term không fold nào chọn, ví dụ Hc × Beginner và các mức Anxiety 4, 5 (`outputs/elastic_net/tables/selection_frequency.csv`). F-test độc lập cho cùng kết luận với Tool_Diversity (p = 0.90) và Major (p = 0.11).
 - **Mục tiêu:** kết hợp L1 (đưa hệ số về 0) và L2 (co hệ số, ổn định khi các term tương quan) để kiểm tra có giảm được số term mà vẫn giữ hiệu năng không.
 - **Feature Engineering:** cùng tập ứng viên theo kế hoạch với Ridge: E0 + E1 (EN2 thêm Hc²; Pc² không dùng) + E2 (EN3 thêm đủ 14 term ưu tiên Hc × U, Hc × K, U × K). Main effects luôn nằm trong tập ứng viên; tính phân cấp được kiểm tra sau khi chọn (mục 4.3). E3 tùy chọn, không thử. Việc chọn term do phạt L1 + L2 trong estimator đảm nhận, xét từng cột đã mã hóa, không tự động loại cả nhóm biến.
 
