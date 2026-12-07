@@ -105,6 +105,7 @@ Mức lo âu khi thi chỉ có được vào kỳ thi, nên nếu dự đoán s�
 - **Tính chất:** dữ liệu synthetic (nhân tạo), giấy phép CC0-1.0, phiên bản 1.
 - **Kích thước:** 50,000 dòng × 16 cột.
 - **Target:** `Post_Semester_GPA`.
+- **Nghiên cứu khác trên cùng dataset:** các nghiên cứu khác dùng cùng dataset cũng loại `Skill_Retention_Score` và `Burnout_Risk_Level` vì hai biến này đo sau học kỳ (Amanda & Hendrastuty, 2026; Amponsah et al., 2026). Họ coi dữ liệu là synthetic nên không diễn giải nhân quả (Amponsah et al., 2026).
 
 ### 2.2 Mô tả biến
 
@@ -195,6 +196,7 @@ Ma trận đánh giá thời điểm có sẵn của biến (T40) còn ghi nhậ
 | Ablation | Thí nghiệm bỏ bớt một biến hoặc một nhóm biến để xem kết quả thay đổi bao nhiêu. |
 | 5-fold CV | Chia train thành 5 phần, lần lượt giữ 1 phần để đánh giá và fit trên 4 phần còn lại. |
 | Bootstrap, SE ghép cặp | Lấy mẫu lại có hoàn lại nhiều lần. SE là độ lệch chuẩn của kết quả qua các lần lấy mẫu. SE ghép cặp là SE của chênh lệch giữa hai mô hình, tính trên cùng các lần lấy mẫu. |
+| Phạt L1/L2 | Số hạng phạt nằm trong hàm mục tiêu của estimator (Ridge, Lasso, Elastic Net), không tạo cột đặc trưng mới. |
 | Quy tắc 1-SE | Chọn α lớn nhất (co hệ số mạnh nhất) mà RMSE không tệ hơn mức tốt nhất quá 1 SE. |
 | Tính phân cấp (hierarchy) | Khi có term tương tác, ví dụ H × U, thì vẫn giữ các main effect H và U trong mô hình. |
 | Mean baseline | Mô hình luôn đoán bằng GPA trung bình của train. |
@@ -257,14 +259,20 @@ Cả nhóm dùng chung một bộ đầu vào thô và bốn nhóm đặc trưng
 | **E2 - Interaction** | Ưu tiên: Hc × K (2), Hc × U (4), U × K (8), tổng 14 term. Mở rộng: Hc × Pc, Hc × Sc (2 term) | 14 - 16 | GPA trung bình khác nhau theo Use Case, Prompt Skill (T21, T22) và theo tổ hợp của hai biến (F36); xu hướng theo giờ AI khác nhau giữa các nhóm (F33 - F38, T25, T26); EDA đề xuất Hc × K (T33) |
 | **E3 - Piecewise / Spline** | Hinge max(0, H - k) với knot ứng viên k = 2.39, 5.8, 11.692 giờ (phân vị 25/50/75% của train); mở rộng max(0, P - kP) với kP chọn bằng CV | 3 (+1) | 4 nhóm giờ AI cân bằng số mẫu, mean GPA Change khác nhau giữa các nhóm (T23); H lệch phải, skewness 1.61 (T35) |
 
-**Nguyên tắc chung khi tạo đặc trưng:**
+**Quy ước tạo đặc trưng và căn cứ:**
 
-- Giữ main effects khi thêm term bậc cao hoặc tương tác (tính phân cấp). Không đưa H thô cùng Hc vào một mô hình có intercept (T33).
-- Không nhân trực tiếp các mức ordinal dạng số, ví dụ H × Dependency hay Study × Anxiety, vì chưa có bằng chứng các mức cách đều nhau (T33 chỉ để ở dạng đề xuất).
-- Không tạo đa thức hàng loạt trên cột dummy.
-- Không loại biến chỉ vì tương quan biên thấp: tương quan biên không tự quyết định việc chọn biến (T19, T20).
-- Bỏ qua `Total_Study_Hours` (H + S) và `AI_Study_Ratio`, vì chưa xác minh giờ dùng AI chỉ dành cho học và không bị đếm trùng với giờ tự học (T33).
-- Phạt L1/L2 thuộc về estimator, không phải Feature Engineering.
+| Quy ước | Loại căn cứ | Căn cứ |
+|---|---|---|
+| Không đưa H thô cùng Hc vào mô hình có intercept | Toán học | Hc = H - hằng số, nên cột Hc là tổ hợp tuyến tính của cột H và cột 1. Ma trận thiết kế mất full rank. |
+| Không tạo lũy thừa trên cột dummy | Toán học | Với d ∈ {0, 1} thì d² = d. Cột mới trùng cột cũ. |
+| Không dùng Total_Study_Hours = H + S cùng H và S; không tạo AI_Study_Ratio | Toán học + dữ liệu | Total là tổ hợp tuyến tính chính xác của H và S. Thay H, S bằng Total thì ép hai biến cùng hệ số, trái với dữ liệu: S là +0.0137 GPA/giờ, còn độ dốc của H đổi dấu theo Use Case (mục 4.4). AI_Study_Ratio không được thử vì EDA không gợi ý giả thuyết cho nó. |
+| Giữ main effect khi thêm tương tác hoặc bậc cao | Khuyến nghị phương pháp | Hierarchical principle (James et al., 2021, §3.3.2); nguyên tắc marginality (Nelder, 1977). Thiếu main effect thì hệ số tương tác phụ thuộc mức tham chiếu được chọn. Đây là khuyến nghị, không phải định lý: Elastic Net vi phạm ở 5 term (`outputs/elastic_net/tables/hierarchy_check.csv`), nên đó là giới hạn khi diễn giải EN3. |
+| Biến thứ bậc (Year, Dependency, Anxiety) mã hóa one-hot, không nhân như số | Kết luận từ dữ liệu | F-test (mô hình điểm số lồng trong one-hot) bác bỏ giả định các mức cách đều: Year F = 81.7 (p = 1.2e-52), Dependency F = 4.30 (p = 3.5e-5), Anxiety F = 3.43 (p = 6.0e-4). Nền lý thuyết: thang đo của Stevens (1946). |
+| Không loại biến chỉ vì tương quan biên thấp | Khuyến nghị phương pháp + dữ liệu | Guyon & Elisseeff (2003): biến vô dụng khi đứng riêng có thể hữu ích khi kết hợp. Trong dữ liệu: Weekly_GenAI_Hours có Pearson -0.019 (T19), nhưng nhóm H × U có partial R² 0.078, lớn nhất trong các nhóm term ở bảng F-test (mục 4.3). |
+| Trừ tâm biến liên tục | Mục đích diễn giải | Trừ tâm không đổi dự đoán hay độ khớp. Nó giảm tương quan giữa H và H² (VIF cặp 7.83 → 2.33, T35) nhưng không đổi đa cộng tuyến của cả mô hình (Iacobucci et al., 2016; Echambadi & Hess, 2007). Lý do dùng: hệ số main effect đọc được là độ dốc tại giờ AI trung bình của train. |
+| Chọn mô hình ít term hơn khi sai số tương đương | Khuyến nghị phương pháp | Quy tắc 1-SE (Hastie et al., 2009, §7.10; James et al., 2021, §6.1.3). |
+
+Phạt L1/L2 thuộc về estimator, không phải Feature Engineering (xem bảng thuật ngữ ở mục 2.3).
 
 **Nhóm đặc trưng từng mô hình dùng** (kế hoạch trong `docs/requirements/` so với bản cài đặt cuối):
 
@@ -283,14 +291,16 @@ Cả nhóm dùng chung một bộ đầu vào thô và bốn nhóm đặc trưng
 
 Nhóm xây dựng **6 mô hình**, đều thuộc họ hồi quy tuyến tính. Mỗi mô hình kiểm tra một giả thuyết khác nhau về dữ liệu. Mỗi mục dưới đây mở đầu bằng **cơ sở lựa chọn** rút từ EDA chung (mã T-NN, F-NN) và nhóm đặc trưng E0 - E3 mà mô hình dùng (mục 2.5). Tất cả dùng chung split ở mục 2.3. Mô hình được chọn bằng train CV hoặc validation; test chỉ dùng một lần ở cuối.
 
+Mỗi mục "Cơ sở lựa chọn" viết theo 4 bước: Quan sát → Giả thuyết → Phép thử → Kết quả. Mọi lựa chọn số term dùng 5-fold CV trên train và quy tắc 1-SE (Hastie et al., 2009, §7.10; James et al., 2021, §6.1.3): chọn mô hình ít term nhất có CV RMSE không vượt mức thấp nhất cộng 1 SE. Kiểm định F lồng nhau (James et al., 2021, §3.2.2) trên train báo cáo đóng góp có điều kiện của từng nhóm term (script `scripts/nested_ftests.py`, kết quả ở mục 4.3). Với n = 35,000, hiệu ứng rất nhỏ vẫn cho p nhỏ, nên p luôn đọc kèm partial R² và ΔCV RMSE.
+
 | Mô hình | Biến thể đã thử | Cách chọn | Mô hình chọn |
 |---|---|---|---|
 | Simple LR | M01 - M05, mỗi mô hình 1 biến; bản không clip và có clip [0, 4] | Validation RMSE | M03 (Pre GPA) |
 | Ridge | E0 + E1 + E2 (54 term, có Anxiety), 50 giá trị α | Quy tắc 1-SE trên validation | α ≈ 268.3 |
-| Interaction | I0 - I4: thêm dần các tương tác | CV RMSE (sau clip); chênh ≤ 0.1% thì chọn ít term hơn | I3 (53 term) |
+| Interaction | I0 - I4: thêm dần các tương tác | CV RMSE (sau clip); quy tắc 1-SE | I3 (53 term) |
 | Piecewise | S0 - S6: thêm dần hinge và tương tác; S6+ = S6 có clip [0, 4] | CV và validation RMSE | S6 (56 term) |
 | Polynomial | Bậc 1 - 6 × OLS / Ridge / Lasso; Version 1 (không nhóm D) và Version 2 (có nhóm D) | Validation MSE thấp nhất | Bậc 4, Version 2 |
-| Elastic Net | EN1 - EN3; lưới α × l1_ratio | 5-fold CV; chênh ≤ 0.1% thì chọn mô hình thưa hơn | EN3, α = 0.001, l1_ratio = 1.0 |
+| Elastic Net | EN1 - EN3; lưới α × l1_ratio | 5-fold CV; quy tắc 1-SE | EN3, α = 0.001, l1_ratio = 1.0 |
 
 ### 3.1 Simple Linear Regression
 
@@ -317,9 +327,10 @@ Nhóm xây dựng **6 mô hình**, đều thuộc họ hồi quy tuyến tính. 
 ### 3.2 Ridge Regression
 
 - **Cơ sở lựa chọn (từ EDA):**
-  - Dữ liệu gốc **chưa có** đa cộng tuyến nghiêm trọng: VIF lớn nhất 2.77, ma trận thiết kế full rank 40/40, condition number giảm từ 289.4 xuống 4.32 sau chuẩn hóa (T28, F41). Vì vậy Ridge không phải giải pháp bắt buộc cho 12 biến gốc.
-  - Cơ sở chính là khi mở rộng đặc trưng: thêm H² làm VIF cặp giữa H và H² lên 7.83; trừ tâm giảm còn 2.33 (T35). Các term đa thức và tương tác (E1, E2) có thể tạo thêm tương quan giữa các predictor. Đây là tình huống cần kiểm tra phạt L2.
-  - EDA ghi nhận 188 residual chuẩn hóa có |r| > 3 và 1,641 mẫu bị flag theo Cook's distance (T31, F47). Ridge có thể giảm độ dao động của hệ số khi tập huấn luyện thay đổi, nhưng không trực tiếp xử lý outlier hay phương sai không đều.
+  - **Quan sát:** 12 biến gốc có VIF lớn nhất 2.77 (T28). Ma trận 54 term (thêm Hc² và 14 tương tác) có VIF lớn nhất 9.57, 7 term trên 5. Có 5 mức dưới 1,000 mẫu, ít nhất là Dependency = 10 với 138 mẫu.
+  - **Giả thuyết:** phạt L2 giảm độ dao động hệ số ở các term tương quan và mức hiếm, mà RMSE không kém OLS quá 1 SE.
+  - **Phép thử:** Ridge và OLS trên cùng 54 term; α chọn theo 1-SE; bootstrap 200 lần trên train để đo SD hệ số.
+  - **Kết quả:** đúng về ổn định, không đúng về sai số. SD giảm ở 53/54 hệ số: 8 term U × K giảm 42 - 48%, Dependency = 10 giảm 71%. RMSE validation kém OLS 0.00101 (SE ghép cặp 0.00015). Ridge được dùng cho diễn giải hệ số (mục 4.4) và app vì hệ số ổn định hơn, không vì dự đoán tốt hơn.
 - **Mục tiêu:** giữ thông tin của mọi biến có ý nghĩa, kiểm tra xem phạt L2 có làm hệ số ổn định hơn và giữ hoặc cải thiện khả năng tổng quát hóa so với OLS không.
 - **Feature Engineering:** E0 + E1 + E2 theo kế hoạch: thêm Hc² (E1) và 14 term tương tác Hc × U, Hc × K, U × K (E2) vào 39 term main effect, tổng 54 term. Đây đúng là tập ứng viên EN3 của Elastic Net (dùng lại `ElasticNetFeatures("EN3")`). Pc² (tùy chọn trong E1) không dùng, để cùng tập với Elastic Net; E3 tùy chọn, không thử. Tập đặc trưng này kiểm tra trực tiếp luận điểm "L2 có ích khi có nhiều term tương quan"; kết quả ở mục 4.3.
 
@@ -344,9 +355,10 @@ Nhóm xây dựng **6 mô hình**, đều thuộc họ hồi quy tuyến tính. 
 ### 3.3 Interaction Linear Regression
 
 - **Cơ sở lựa chọn (từ EDA):**
-  - GPA trung bình khác nhau giữa các nhóm Use Case (chênh lớn nhất 0.103, Debugging so với Direct Answer) và Prompt Skill (0.055) (T21, T22). Heatmap Use Case × Prompt Skill cho thấy chênh lệch giữa các mức Prompt Skill không giống nhau ở mọi Use Case (F36). Đây là trung bình nhóm chưa điều chỉnh theo Pre GPA và các biến khác, nên chưa chứng minh tương tác có ý nghĩa thống kê.
-  - Xu hướng GPA theo giờ AI khác nhau giữa các nhóm Prompt Skill, Major, Study Hours và Pre GPA (F33 - F38; khoảng chia và số mẫu ở T25, T26). Ví dụ ở F33, khi giờ AI tăng tới khoảng 11 giờ/tuần, GPA trung bình của nhóm Advanced tăng từ 3.350 lên 3.426, còn nhóm Beginner gần như phẳng (3.325 - 3.358). OLS main effects giả định cùng một độ dốc giờ AI cho mọi nhóm; tương tác cho phép kiểm tra giả định này.
-  - EDA đề xuất đặc trưng `AI_Prompt_Interaction` = Hc × dummy Prompt Skill, giữ main effects (T33). Đây là cơ sở trực tiếp cho term H × K. EDA chưa báo cáo RMSE validation của mô hình tương tác hoàn chỉnh.
+  - **Quan sát:** GPA trung bình chênh tới 0.103 giữa các Use Case và 0.055 giữa các mức Prompt Skill (T21, T22). Ở F33, độ dốc theo giờ AI của nhóm Advanced dương, nhóm Beginner gần phẳng. Đây là trung bình chưa điều chỉnh theo biến khác.
+  - **Giả thuyết:** G1, độ dốc giờ AI khác nhau theo Prompt Skill (H × K). G2, khác nhau theo Use Case (H × U). G3, chênh lệch giữa các Use Case phụ thuộc Prompt Skill (U × K).
+  - **Phép thử:** thêm lần lượt I0 → I4, so sánh CV ghép cặp trên cùng fold, chọn theo 1-SE; F-test lồng nhau cho từng bước.
+  - **Kết quả:** G1 bị bác bỏ về mặt thực tiễn: CV giảm 0.00001, partial R² 0.0005; p = 1.4e-4 chỉ do n = 35,000. G2 và G3 được giữ: CV giảm 0.0064 và 0.0032, cải thiện ở 5/5 fold, partial R² 0.078 và 0.042. I3 và I4 nằm trong 1 SE của nhau, chọn I3 vì ít term hơn. Khi đã có H × U, độ dốc giữa các mức Prompt Skill trong cùng Use Case chỉ chênh tối đa 0.0008 GPA/giờ (bảng độ dốc ở mục 4.4).
 - **Mục tiêu:** kiểm tra liên hệ giữa giờ AI, mục đích sử dụng và kỹ năng prompt với Post GPA có thay đổi theo nhóm sinh viên không. Không diễn giải thành tác động nhân quả.
 - **Feature Engineering:** E0 (one-hot theo mức tham chiếu, chỉ trừ tâm) + E2 làm trọng tâm. I1 - I3 thêm dần 14 term ưu tiên (Hc × K, Hc × U, U × K); I4 thêm 2 term mở rộng Hc × Pc và Hc × Sc. Không dùng E1, E3 để tách riêng đóng góp của tương tác. Ưu tiên tương tác hai chiều; không nhân các mức ordinal dạng số.
 
@@ -370,9 +382,9 @@ Nhóm xây dựng **6 mô hình**, đều thuộc họ hồi quy tuyến tính. 
 - **Cách chọn:**
   - Dùng 5-fold CV trên train.
   - Dự đoán clip về [0, 4].
-  - Chọn CV RMSE thấp nhất; các cấu hình cách mức thấp nhất không quá 0.1% thì ưu tiên mô hình ít term hơn (nguyên tắc parsimony).
+  - Chọn theo quy tắc 1-SE: mô hình ít term nhất có CV RMSE không vượt mức thấp nhất cộng 1 SE (SE ≈ 0.0009 qua 5 fold).
 
-  I4 có CV RMSE thấp nhất (0.147461), nhưng I3 (0.147486) nằm trong ngưỡng 0.1% và có ít hơn 2 term, nên **I3 được chọn**.
+  I4 có CV RMSE thấp nhất (0.147461). I3 (0.147486) nằm trong ngưỡng 1-SE và có ít hơn 2 term, nên **I3 được chọn**.
 - **Ablation:** I3 bỏ Anxiety; I3 bỏ cả nhóm D.
 
 ![CV RMSE I0 - I4](outputs/interaction/runs/20261124_220945_a68cb6d/figures/05_cv_rmse.png)
@@ -380,9 +392,10 @@ Nhóm xây dựng **6 mô hình**, đều thuộc họ hồi quy tuyến tính. 
 ### 3.4 Piecewise Linear Regression
 
 - **Cơ sở lựa chọn (từ EDA):**
-  - Chia giờ AI thành 4 nhóm theo phân vị train, số mẫu gần bằng nhau: 0 - 2.39 giờ (8,760 mẫu), 2.39 - 5.8 (8,742), 5.8 - 11.692 (8,748), 11.692 - 40 (8,750). Mean GPA Change lần lượt là 0.187, 0.205, 0.229, 0.189: tăng tới khoảng 11.7 giờ rồi giảm (T23, F32). Xu hướng này là cơ sở thử các độ dốc khác nhau theo khoảng giờ.
-  - Giờ AI lệch phải (skewness 1.61; T35). Knot đặt theo phân vị train giúp mỗi đoạn có đủ mẫu. Phân vị chỉ là ứng viên, không đồng nghĩa là điểm đổi dốc thật.
-  - 9.63% train có Post GPA = 4.0 (T18). Hinge trên Pre GPA cho phép độ dốc đổi ở vùng GPA cao. Spline không tự áp đặt giới hạn 4.0.
+  - **Quan sát:** mean GPA Change theo 4 nhóm giờ AI là 0.187, 0.205, 0.229, 0.189 (T23, F32). Giờ AI lệch phải, skewness 1.61 (T35). 9.63% train có Post GPA = 4.0 (T18).
+  - **Giả thuyết:** độ dốc theo giờ AI đổi tại một số ngưỡng; độ dốc theo Pre GPA đổi ở vùng GPA cao.
+  - **Phép thử:** S0 → S6 trên cùng 5 fold, so sánh ghép cặp. Knot giờ AI đặt ở phân vị 25/50/75% để mỗi đoạn có khoảng 8,750 mẫu (lựa chọn thiết kế, không phải ước lượng điểm gãy). Knot Pre GPA chọn bằng CV trong phân vị 50/75/90%.
+  - **Kết quả:** hinge giờ AI có đóng góp nhỏ nhưng ổn định: S0 → S1 giảm 0.0012, S1 → S2 giảm 0.0002, cả hai cải thiện ở 5/5 fold. Hinge Pre GPA (knot 3.52) giảm 0.0021. Phần cải thiện lớn nhất đến từ tương tác: S3 → S4 (giờ AI × Use Case) giảm 0.0074, S5 → S6 (U × K) giảm 0.0034. Hinge cho Tool, Dependency, Anxiety (S5) chỉ giảm 0.0001 (`outputs/piecewise/tables/paired_cv_rmse.csv`).
 - **Mục tiêu:** kiểm tra linear spline có biểu diễn quan hệ linh hoạt hơn đa thức bậc 2 toàn cục, trong khi vẫn tuyến tính theo hệ số hồi quy, hay không.
 - **Feature Engineering:** E0 (one-hot, điền thiếu, knot xác định trên train) + E3 làm trọng tâm: 3 hinge giờ AI tại các phân vị ở T23 (S2), giữ H để học độ dốc đoạn đầu; hinge Pre GPA với knot chọn bằng CV (S3). E2 tùy chọn: H và các hinge × U, giữ main effects (S4). Không dùng E1, để so sánh với Polynomial trên cùng main effects. Hai bước S5 (hinge cho Tool Diversity, Dependency, Anxiety) và S6 (U × K, lấy từ nhóm E2 chung) nằm ngoài kế hoạch ban đầu.
 
@@ -415,9 +428,10 @@ Nhóm xây dựng **6 mô hình**, đều thuộc họ hồi quy tuyến tính. 
 ### 3.5 Polynomial Regression
 
 - **Cơ sở lựa chọn (từ EDA):**
-  - Mean GPA Change theo 4 nhóm giờ AI tăng rồi giảm (0.187, 0.205, 0.229, 0.189; T23, F32), trong khi Pearson giữa giờ AI và Post GPA chỉ -0.019 (T19). Liên hệ tuyến tính gần 0 nhưng xu hướng theo nhóm có dạng cong. Đây là cơ sở kiểm tra quan hệ phi tuyến, dù chưa chứng minh dạng hàm khi đã kiểm soát các biến khác.
-  - EDA đã thử thêm Hc² vào OLS thăm dò đủ 12 biến: RMSE validation giảm từ 0.15711 xuống 0.15632, hệ số bậc 2 = -0.000197 (T35, F53). Trừ tâm làm VIF cặp giữa H và H² giảm từ 7.83 xuống 2.33.
-  - 3,371/35,000 dòng train (9.63%) có Post GPA = 4.0 (T18). Hiệu ứng trần là cơ sở thử thêm Pc², nhưng đa thức không bảo đảm dự đoán nằm trong miền GPA.
+  - **Quan sát:** Pearson giữa giờ AI và Post GPA là -0.019 (T19), nhưng mean GPA Change theo nhóm giờ tăng rồi giảm (T23, F32). Thêm Hc² vào OLS thăm dò giảm RMSE validation từ 0.15711 xuống 0.15632 (T35, F53). 9.63% train có Post GPA = 4.0 (T18).
+  - **Giả thuyết:** quan hệ với các biến liên tục có độ cong; tăng bậc giảm sai số đến khi phương sai lấn át.
+  - **Phép thử:** bậc 1 - 6 × OLS/Ridge/Lasso, chọn theo validation; F-test bỏ Hc² khỏi mô hình 54 term.
+  - **Kết quả:** đúng. Hc² có đóng góp có điều kiện: F = 392, partial R² 0.011. Validation RMSE giảm đến bậc 4 (0.15636) rồi tăng ở bậc 5 - 6. Bậc 4 vẫn kém I3 (0.14758) vì không có tương tác với biến phân loại: độ cong không phải nguồn tín hiệu chính.
 - **Mục tiêu:** kiểm tra cơ sở đa thức có cải thiện khả năng biểu diễn quan hệ phi tuyến và giảm sai số so với OLS main effects không.
 - **Feature Engineering:** kế hoạch là E0 + E1 làm trọng tâm: Hc² (ưu tiên vì T35 đã có kết quả validation), Pc² (tùy chọn), Hc³ (mở rộng nếu bậc 2 chưa đủ); giữ Hc, Pc làm main effects; không tạo đa thức trên dummy; không dùng E2, E3 để tách riêng ảnh hưởng của đa thức. **Bản cài đặt rộng hơn kế hoạch:** `PolynomialFeatures` bậc 1 - 6 trên cả 4 biến liên tục (P, S, H, Tool Diversity), gồm cả lũy thừa và tích chéo giữa chúng (ví dụ P × H, H² × S). Ở bậc 4 có 69 term đa thức, cộng 34 cột dummy và `Paid_Subscription` thành 104 đặc trưng. Như vậy mô hình chọn chứa cả tương tác giữa các biến liên tục, không chỉ Hc² và Pc². Đa thức vẫn chỉ áp dụng trên biến liên tục, không trên dummy.
 
@@ -438,9 +452,10 @@ Nhóm xây dựng **6 mô hình**, đều thuộc họ hồi quy tuyến tính. 
 ### 3.6 Elastic Net
 
 - **Cơ sở lựa chọn (từ EDA):**
-  - Tín hiệu dự đoán phân bố không đều: Pre GPA có Pearson 0.926, trong khi Tool Diversity chỉ 0.026; AI Dependency và Anxiety có Spearman -0.009 và -0.014 (T19, T20). Cần kiểm tra đóng góp có điều kiện của từng biến thay vì loại biến chỉ dựa trên tương quan biên.
-  - One-hot làm 12 biến gốc thành 39 term; riêng Dependency và Anxiety chiếm 18 cột dummy (46.2%). Khi thêm E1 và E2 ưu tiên, số term tăng lên 54 - 55. Đây là cơ sở để thử mô hình thưa hơn, không phải bằng chứng dữ liệu có số chiều quá cao (n = 35,000).
-  - OLS thăm dò trên validation: RMSE giảm từ 0.16256 (chỉ biến học tập: Pre GPA, Major, Year, Study Hours) xuống 0.15711 (đủ 12 biến), và 0.15632 khi thêm Hc² (T29, T35, F49). Các nhóm biến bổ sung có giá trị khi gộp lại, nhưng chưa rõ term nào thực sự cần.
+  - **Quan sát:** Pre GPA có Pearson 0.926, các biến AI có tương quan biên gần 0 (T19, T20). One-hot tạo 39 term, riêng Dependency và Anxiety chiếm 18 (46.2%).
+  - **Giả thuyết:** một phần đáng kể trong 54 term không có đóng góp có điều kiện; phạt L1 loại được chúng mà CV RMSE không tăng quá 1 SE.
+  - **Phép thử:** lưới α × l1_ratio, chọn cấu hình thưa nhất trong 1 SE; đếm số fold chọn mỗi term.
+  - **Kết quả:** đúng. Mô hình chọn giữ 35/54 hệ số, CV RMSE 0.149782, trong ngưỡng 1-SE (0.15052; mức thấp nhất 0.149642, SE 0.00088). 26 term được chọn ở cả 5 fold; 11 term không fold nào chọn, ví dụ Hc × Beginner và các mức Anxiety 4, 5 (`outputs/elastic_net/tables/selection_frequency.csv`). F-test độc lập cho cùng kết luận với Tool_Diversity (p = 0.90) và Major (p = 0.11).
 - **Mục tiêu:** kết hợp L1 (đưa hệ số về 0) và L2 (co hệ số, ổn định khi các term tương quan) để kiểm tra có giảm được số term mà vẫn giữ hiệu năng không.
 - **Feature Engineering:** cùng tập ứng viên theo kế hoạch với Ridge: E0 + E1 (EN2 thêm Hc²; Pc² không dùng) + E2 (EN3 thêm đủ 14 term ưu tiên Hc × U, Hc × K, U × K). Main effects luôn nằm trong tập ứng viên; tính phân cấp được kiểm tra sau khi chọn (mục 4.3). E3 tùy chọn, không thử. Việc chọn term do phạt L1 + L2 trong estimator đảm nhận, xét từng cột đã mã hóa, không tự động loại cả nhóm biến.
 
@@ -456,8 +471,8 @@ Nhóm xây dựng **6 mô hình**, đều thuộc họ hồi quy tuyến tính. 
   - EN3 bỏ Anxiety (45 term), làm ablation.
 - **Cách chọn:**
   - Lưới α ∈ {0.0001, 0.001, 0.01, 0.1, 1, 10} × l1_ratio ∈ {0.1, 0.5, 0.7, 0.9, 0.95, 0.99, 1.0}.
-  - 5-fold CV trên train; các cấu hình chênh không quá 0.1% so với mức tốt nhất thì chọn mô hình thưa hơn.
-  - CV tốt nhất là α = 0.0001 (CV RMSE 0.149642, khoảng 51 hệ số khác 0). Mô hình chọn là **α = 0.001** (CV RMSE 0.149782, **35/54 hệ số khác 0**), nằm trong ngưỡng 0.1% và thưa hơn.
+  - 5-fold CV trên train; chọn cấu hình thưa nhất có CV RMSE trong 1 SE của mức tốt nhất (quy tắc 1-SE).
+  - CV tốt nhất là α = 0.0001 (CV RMSE 0.149642, khoảng 51 hệ số khác 0). Mô hình chọn là **α = 0.001** (CV RMSE 0.149782, **35/54 hệ số khác 0**), nằm trong ngưỡng 1-SE (0.15052; SE 0.00088) và thưa hơn. Kết quả chọn không đổi so với quy tắc cũ (α = 0.001).
 - **Lưu ý:** mô hình chọn có **l1_ratio = 1.0**, tức thực chất là **Lasso thuần (chỉ phạt L1)**, không phải trộn L1 + L2.
 
 ![Heatmap CV RMSE theo alpha và l1_ratio](outputs/elastic_net/figures/05_hyperparameter_heatmap.png)
@@ -510,6 +525,7 @@ Dấu "-": notebook Polynomial không xuất MAE.
 - Piecewise S6 tốt nhất trên cả validation và test. Ba vị trí kế tiếp đều là Interaction I3, Ridge và Elastic Net EN3. I3 và Ridge đổi chỗ giữa hai tập, nhưng chênh lệch chỉ khoảng 0.0001 RMSE (validation 0.14758 so với 0.14788, test 0.14670 so với 0.14659), và hai mô hình fit trên dữ liệu khác nhau (train + val so với train).
 - RMSE test của mọi mô hình bằng hoặc thấp hơn validation một chút, nên không thấy dấu hiệu overfit.
 - Bốn mô hình đứng đầu đều có **tương tác giữa Use Case và Prompt Skill**.
+- Tham khảo ngoài: Amanda & Hendrastuty (2026) dùng LightGBM trên cùng dataset, đạt RMSE test 0.1422 và R² 0.9162 với split 80:20 khác của nhóm. Piecewise S6 (tuyến tính) đạt 0.14497, nên chỉ so sánh để tham khảo.
 
 ### 4.3 So sánh trong từng mô hình
 
@@ -606,6 +622,31 @@ Chỉ M03 giải thích được phần lớn biến thiên. Bốn mô hình cò
 - Thêm H² (EN2) cải thiện ít; thêm các tương tác (EN3) cải thiện rõ.
 - Bỏ Anxiety chỉ làm RMSE tăng 0.0001.
 - Có 5 term tương tác được giữ trong khi main effect tương ứng (Ideation, Summarizing_Reading) bị đưa về 0. Mô hình vì thế không giữ đúng tính phân cấp (hierarchy).
+
+**Kiểm định F lồng nhau (train, n = 35,000):**
+
+Mô hình đầy đủ là 54 term của Ridge/EN3. Với n = 35,000, p nhỏ xuất hiện cả khi hiệu ứng rất nhỏ, nên đọc p kèm partial R². Số liệu do `scripts/nested_ftests.py` tạo ra.
+
+| Nhóm term | df | F | p | Partial R² |
+|---|---:|---:|---:|---:|
+| Thêm H × K (I0 → I1) | 2 | 8.88 | 1.4e-4 | 0.0005 |
+| Thêm H × U (I1 → I2) | 4 | 734.4 | < 1e-300 | 0.0775 |
+| Thêm U × K (I2 → I3) | 8 | 192.8 | < 1e-300 | 0.0423 |
+| Thêm H × P, H × S (I3 → I4) | 2 | 7.19 | 7.5e-4 | 0.0004 |
+| Bỏ Hc² khỏi 54 term | 1 | 392.1 | 8.7e-87 | 0.0111 |
+| Bỏ Policy | 2 | 50.0 | 2.0e-22 | 0.0029 |
+| Bỏ nhóm D (18 dummy) | 18 | 4.90 | 3.1e-11 | 0.0025 |
+| Bỏ Anxiety (9 dummy) | 9 | 5.52 | 1.2e-7 | 0.0014 |
+| Bỏ Paid_Subscription | 1 | 39.3 | 3.7e-10 | 0.0011 |
+| Bỏ Dependency (9 dummy) | 9 | 3.94 | 5.0e-5 | 0.0010 |
+| Bỏ Major | 4 | 1.89 | 0.11 | 0.0002 |
+| Bỏ Tool_Diversity | 1 | 0.01 | 0.90 | 0.0000 |
+
+| Biến (điểm số so với one-hot) | df | F | p |
+|---|---:|---:|---:|
+| Year_of_Study | 3 | 81.7 | 1.2e-52 |
+| Perceived_AI_Dependency | 8 | 4.30 | 3.5e-5 |
+| Anxiety_Level_During_Exams | 8 | 3.43 | 6.0e-4 |
 
 ### 4.4 Diễn giải hệ số
 
@@ -758,8 +799,16 @@ Video demo: *(gắn link sau)*
 
 1. L. Jadon, *AI Impact on Students*, Kaggle Datasets, phiên bản 1, giấy phép CC0-1.0. https://www.kaggle.com/datasets/laveshjadon/ai-impact-on-students
 2. F. Pedregosa et al., "Scikit-learn: Machine Learning in Python", *Journal of Machine Learning Research*, 12, 2825-2830, 2011.
-3. G. James, D. Witten, T. Hastie, R. Tibshirani, *An Introduction to Statistical Learning*, Springer. https://www.statlearning.com/
-4. Thư viện dùng trong code: NumPy, pandas, Matplotlib, seaborn, SciPy, statsmodels, joblib (phiên bản trong `requirements.txt`).
+3. G. James, D. Witten, T. Hastie, R. Tibshirani, *An Introduction to Statistical Learning*, 2nd ed., Springer, 2021. https://www.statlearning.com/
+4. E. K. Amanda và N. Hendrastuty (2026). Prediksi IPK berdasarkan pola Generative AI, prompt engineering, dan jam belajar menggunakan machine learning. *Manufaktur*, 4(3), 125-139. https://journal.aritekin.or.id/index.php/Manufaktur/article/download/1794/1845/11547
+5. C. Amponsah, B. Kyiewu và L. Bessa-Simmons (2026). *Journal of Educational Technology and Online Learning*, 9(3), 568-581. doi:10.31681/jetol.1991829
+6. R. Echambadi và J. D. Hess (2007). Mean-centering does not alleviate collinearity problems in moderated multiple regression models. *Marketing Science*. doi:10.1287/mksc.1060.0263
+7. I. Guyon và A. Elisseeff (2003). An introduction to variable and feature selection. *Journal of Machine Learning Research*, 3, 1157-1182.
+8. T. Hastie, R. Tibshirani và J. Friedman (2009). *The Elements of Statistical Learning*, 2nd ed., Springer.
+9. D. Iacobucci et al. (2016). Mean centering helps alleviate "micro" but not "macro" multicollinearity. *Behavior Research Methods*, 48(4), 1308-1317.
+10. J. A. Nelder (1977). A reformulation of linear models. *Journal of the Royal Statistical Society A*, 140(1), 48-77.
+11. S. S. Stevens (1946). On the theory of scales of measurement. *Science*, 103(2684), 677-680.
+12. Thư viện dùng trong code: NumPy, pandas, Matplotlib, seaborn, SciPy, statsmodels, joblib (phiên bản trong `requirements.txt`).
 
 *(Nhóm bổ sung các tài liệu lý thuyết đã tham khảo khi viết notebook.)*
 
