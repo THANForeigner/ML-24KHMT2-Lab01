@@ -1,0 +1,90 @@
+% ==============================================================================
+% BÁO CÁO LAB 01 - LINEAR REGRESSION (template FIT - HCMUS)
+% Biên dịch: tectonic main.tex   (hoặc xelatex -> bibtex -> xelatex x2)
+% Nội dung trong sections/ được sinh từ ../report.md bằng: python3 md2tex.py
+% ==============================================================================
+\documentclass[12pt,a4paper]{article}
+\usepackage{scrextend}
+\changefontsizes{13pt}
+
+\usepackage{fit_hcmus}
+\usepackage{xurl}  % cho phép ngắt URL dài ở mọi ký tự
+\lstset{basicstyle=\linespread{1}\ttfamily\fontsize{10pt}{12pt}\selectfont}  % code không giãn dòng 1.35
+\setlength{\parindent}{0pt}  % nhóm chọn không thụt đầu dòng
+\setlength{\emergencystretch}{2em}  % giảm dòng tràn lề do URL/đường dẫn dài
+\usepackage{xltabular}  % bảng rộng được phép ngắt trang
+\usepackage{needspace}  % không để tiêu đề mục đứng một mình cuối trang trước bảng
+\usepackage{enumitem}
+\setlist{itemsep=2pt, parsep=0pt, topsep=2pt}  % danh sách liền mạch, không giãn cách giữa các ý
+
+% ==============================================================================
+% THÔNG TIN BÁO CÁO
+% ==============================================================================
+\courseid{CSC14005}
+\coursename{NHẬP MÔN HỌC MÁY}
+\reportsubtitle{BÁO CÁO LAB 01 - LINEAR REGRESSION}
+\title{DỰ ĐOÁN GPA SAU HỌC KỲ TỪ THÓI QUEN HỌC TẬP VÀ SỬ DỤNG GENAI}
+\instructor{\begin{tabular}[t]{@{}l@{}}Thầy Bùi Tiến Lên\\ Thầy Võ Nhật Tân\end{tabular}}
+\classid{Nhập môn học máy - 24KHMT2}
+\academicyear{2026 - 2027}
+
+\author{
+    \begin{tabular}{ll}
+        \textbf{MSSV} & \textbf{Họ và tên} \\
+        24127120 & Nguyễn Diệp Thân \\
+        24127105 & Huỳnh Thanh Phúc \\
+        24127090 & Lê Trần Nguyên Ngọc \\
+        24127257 & Nguyễn Thành Trung \\
+        24127171 & Huỳnh Thái Hoàng
+    \end{tabular}
+}
+
+\newif\ifisprojectreport
+\isprojectreporttrue
+
+\begin{document}
+
+\ifisprojectreport
+    \makecoverpage
+    \pagestyle{plain}
+    \pagenumbering{roman}
+    \tableofcontents
+    \newpage
+    \pagestyle{fancy}
+    \pagenumbering{arabic}
+\else
+    \pagestyle{fancy}
+    \makeassignmentheader
+    \pagenumbering{arabic}
+\fi
+
+% ==============================================================================
+% NỘI DUNG (sinh từ ../report.md)
+% ==============================================================================
+\input{sections/01}
+\clearpage
+\input{sections/02}
+\clearpage
+\input{sections/03}
+\clearpage
+\input{sections/04}
+\clearpage
+\input{sections/05}
+\clearpage
+\input{sections/06}
+
+% ==============================================================================
+% TÀI LIỆU THAM KHẢO
+% ==============================================================================
+\newpage
+\nocite{*}
+\bibliographystyle{plain}
+\bibliography{references}
+
+% ==============================================================================
+% PHỤ LỤC (viết tay trong appendix.tex)
+% ==============================================================================
+\clearpage
+\input{appendix}
+
+\end{document}

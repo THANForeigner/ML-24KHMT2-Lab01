@@ -1,0 +1,297 @@
+\section{Thiết kế mô hình}
+
+Nhóm xây dựng \textbf{6 mô hình}, đều thuộc họ hồi quy tuyến tính. Mỗi mô hình kiểm tra một giả thuyết khác nhau về dữ liệu. Mỗi mục dưới đây mở đầu bằng \textbf{cơ sở lựa chọn} rút từ EDA chung (mã T-NN, F-NN) và nhóm đặc trưng E0 - E3 mà mô hình dùng (mục 2.5). Tất cả dùng chung split ở mục 2.3. Mô hình được chọn bằng train CV hoặc validation; test chỉ dùng một lần ở cuối.
+
+\Needspace{8\baselineskip}
+{\small
+\begin{xltabular}{\linewidth}{l >{\hsize=1.09\hsize\raggedright\arraybackslash}X >{\hsize=1.09\hsize\raggedright\arraybackslash}X >{\hsize=0.82\hsize\raggedright\arraybackslash}X}
+\caption{Thiết kế mô hình}\\
+\toprule
+\textbf{Mô hình} & \textbf{Biến thể đã thử} & \textbf{Cách chọn} & \textbf{Mô hình chọn} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mô hình} & \textbf{Biến thể đã thử} & \textbf{Cách chọn} & \textbf{Mô hình chọn} \\
+\midrule
+\endhead
+Simple LR & M01 - M05, mỗi mô hình 1 biến; bản không clip và có clip [0, 4] & Validation RMSE & M03 (Pre GPA) \\* \midrule[0.3pt]
+Ridge & E0 + E1 + E2 (54 term, có Anxiety), 50 giá trị α & Quy tắc 1-SE trên validation & α ≈ 268.3 \\ \midrule[0.3pt]
+Interaction & I0 - I4: thêm dần các tương tác & CV RMSE (sau clip); chênh ≤ 0.1\% thì chọn ít term hơn & I3 (53 term) \\ \midrule[0.3pt]
+Piecewise & S0 - S6: thêm dần hinge và tương tác; S6+ = S6 có clip [0, 4] & CV và validation RMSE & S6 (56 term) \\ \midrule[0.3pt]
+Polynomial & Bậc 1 - 6 × OLS / Ridge / Lasso; Version 1 (không nhóm D) và Version 2 (có nhóm D) & Validation MSE thấp nhất & Bậc 4, Version 2 \\* \midrule[0.3pt]
+Elastic Net & EN1 - EN3; lưới α × l1\_\allowbreak{}ratio & 5-fold CV; chênh ≤ 0.1\% thì chọn mô hình thưa hơn & EN3, α = 0.001, l1\_\allowbreak{}ratio = 1.0 \\
+\bottomrule
+\end{xltabular}
+}
+
+\subsection{Simple Linear Regression}
+
+\begin{itemize}
+\item \textbf{Cơ sở lựa chọn (từ EDA):}
+\begin{itemize}
+\item \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} tương quan rất mạnh với target (Pearson 0.926, Spearman 0.916; \protect\hyperlink{T19}{T19}, \protect\hyperlink{T20}{T20}) và là biến duy nhất chắc chắn có trước học kỳ (\protect\hyperlink{T40}{T40}). OLS thăm dò chỉ dùng Pre GPA đã đạt RMSE validation 0.18234, so với 0.49518 khi luôn đoán bằng mean train và 0.27569 khi đoán Post GPA = Pre GPA (\protect\hyperlink{T29}{T29}). Vì vậy mô hình một biến là baseline hợp lý.
+\item Các biến về AI có tương quan biên gần 0: GenAI Hours (Pearson -0.019), Tool Diversity (0.026), AI Dependency (Spearman -0.009) (\protect\hyperlink{T19}{T19}, \protect\hyperlink{T20}{T20}). Mô hình một biến đo trực tiếp “riêng biến này giải thích được bao nhiêu”, làm mốc để đánh giá phần cải thiện của các mô hình đa biến.
+\end{itemize}
+\item \textbf{Feature Engineering:} không dùng E0 - E3. Mỗi mô hình dùng đúng một biến gốc, giữ đơn vị gốc.
+\item \textbf{Ý tưởng:} mỗi mô hình chỉ dùng một biến. Đây là baseline dễ giải thích, trả lời câu hỏi “một biến riêng lẻ giải thích được bao nhiêu biến thiên của GPA”.
+\item \textbf{Biến:}
+\begin{itemize}
+\item M01: \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours}. Đây là câu hỏi nghiên cứu chính.
+\item M02: \texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours}.
+\item M03: \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA}.
+\item M04: \texttt{Tool\_\allowbreak{}Diversity}.
+\item M05: \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency}.
+\end{itemize}
+\item \textbf{Biến thể:} mỗi mô hình có hai bản.
+\begin{itemize}
+\item Bản A giữ nguyên dự đoán tuyến tính.
+\item Bản B cắt dự đoán về [0, 4].
+\end{itemize}
+\par Clip chỉ áp dụng sau khi dự đoán, không nằm trong hàm mất mát. Vì vậy hai bản có cùng hệ số.
+\item \textbf{Cách chọn:} fit OLS trên train, đánh giá bằng 5-fold CV và validation, chọn RMSE validation thấp nhất. Sau đó fit lại trên train + validation (42,500 dòng) rồi mới đánh giá trên test.
+\item \textbf{Kết quả chọn:} M03 ở cả hai bản.
+\end{itemize}
+
+\subsection{Ridge Regression}
+
+\begin{itemize}
+\item \textbf{Cơ sở lựa chọn (từ EDA):}
+\begin{itemize}
+\item Dữ liệu gốc \textbf{chưa có} đa cộng tuyến nghiêm trọng: VIF lớn nhất 2.77, ma trận thiết kế full rank 40/40, condition number giảm từ 289.4 xuống 4.32 sau chuẩn hóa (\protect\hyperlink{T28}{T28}, \protect\hyperlink{F41}{F41}). Vì vậy Ridge không phải giải pháp bắt buộc cho 12 biến gốc.
+\item Cơ sở chính là khi mở rộng đặc trưng: thêm H² làm VIF cặp giữa H và H² lên 7.83; trừ tâm giảm còn 2.33 (\protect\hyperlink{T35}{T35}). Các term đa thức và tương tác (E1, E2) có thể tạo thêm tương quan giữa các predictor. Đây là tình huống cần kiểm tra phạt L2.
+\item EDA ghi nhận 188 residual chuẩn hóa có |r| > 3 và 1,641 mẫu bị flag theo Cook's distance (\protect\hyperlink{T31}{T31}, \protect\hyperlink{F47}{F47}). Ridge có thể giảm độ dao động của hệ số khi tập huấn luyện thay đổi, nhưng không trực tiếp xử lý outlier hay phương sai không đều.
+\end{itemize}
+\item \textbf{Mục tiêu:} giữ thông tin của mọi biến có ý nghĩa, kiểm tra xem phạt L2 có làm hệ số ổn định hơn và giữ hoặc cải thiện khả năng tổng quát hóa so với OLS không.
+\item \textbf{Feature Engineering:} E0 + E1 + E2 theo kế hoạch: thêm Hc² (E1) và 14 term tương tác Hc × U, Hc × K, U × K (E2) vào 39 term main effect, tổng 54 term. Đây đúng là tập ứng viên EN3 của Elastic Net (dùng lại \texttt{ElasticNetFeatures("EN3")}). Pc² (tùy chọn trong E1) không dùng, để cùng tập với Elastic Net; E3 tùy chọn, không thử. Tập đặc trưng này kiểm tra trực tiếp luận điểm “L2 có ích khi có nhiều term tương quan”; kết quả ở mục 4.3.
+\item \textbf{Ý tưởng:} thêm phạt L2 vào OLS đa biến để co hệ số. Mục tiêu là kiểm tra xem Ridge có làm hệ số của các nhóm hiếm ổn định hơn không. Có 5 mức có dưới 1,000 mẫu, ít nhất là \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} = 10 với 138 mẫu.
+\item \textbf{Biến:} đủ 12 biến, \textbf{có \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams}} (mã hóa one-hot như các biến định danh khác): 39 cột main effect sau mã hóa, cộng Hc² và 14 term tương tác thành 54 cột.
+\item \textbf{Tiền xử lý:}
+\begin{itemize}
+\item Cột liên tục (kể cả Hc² và Hc × dummy) được chuẩn hóa \texttt{StandardScaler}, để mức phạt L2 không phụ thuộc đơn vị đo. Độ lệch chuẩn giữa các biến gốc chênh nhau từ 0.48 đến 8.3.
+\item Biến định danh mã hóa one-hot, bỏ mức đầu. Cột 0/1 (dummy, \texttt{Paid\_\allowbreak{}Subscription}, tích dummy U × K) giữ nguyên.
+\item Dự đoán được clip ở 4.0.
+\end{itemize}
+\item \textbf{Cách chọn α:}
+\begin{itemize}
+\item Quét 50 giá trị α theo thang log, từ 0.01 đến 100,000.
+\item Ước lượng SE của RMSE bằng 500 lần bootstrap trên validation.
+\item Chọn α lớn nhất có RMSE không vượt quá RMSE nhỏ nhất cộng 1 SE (quy tắc 1-SE).
+\end{itemize}
+\par Kết quả là \textbf{α = 268.3}.
+\item \textbf{Kiểm tra thêm:}
+\begin{itemize}
+\item So sánh với OLS trên cùng 54 term.
+\item VIF và condition number của ma trận 54 term.
+\item Bootstrap 200 lần trên train để đo độ dao động của hệ số.
+\end{itemize}
+\item \textbf{Mô hình chọn:} α = 268.3, fit trên train, có clip 4.0. Đây cũng là mô hình dùng trong app (app tắt clip khi dự đoán, xem mục 6.4).
+\end{itemize}
+
+\subsection{Interaction Linear Regression}
+
+\begin{itemize}
+\item \textbf{Cơ sở lựa chọn (từ EDA):}
+\begin{itemize}
+\item GPA trung bình khác nhau giữa các nhóm Use Case (chênh lớn nhất 0.103, Debugging so với Direct Answer) và Prompt Skill (0.055) (\protect\hyperlink{T21}{T21}, \protect\hyperlink{T22}{T22}). Heatmap Use Case × Prompt Skill cho thấy chênh lệch giữa các mức Prompt Skill không giống nhau ở mọi Use Case (\protect\hyperlink{F36}{F36}). Đây là trung bình nhóm chưa điều chỉnh theo Pre GPA và các biến khác, nên chưa chứng minh tương tác có ý nghĩa thống kê.
+\item Xu hướng GPA theo giờ AI khác nhau giữa các nhóm Prompt Skill, Major, Study Hours và Pre GPA (\protect\hyperlink{F33}{F33} - \protect\hyperlink{F38}{F38}; khoảng chia và số mẫu ở \protect\hyperlink{T25}{T25}, \protect\hyperlink{T26}{T26}). Ví dụ ở \protect\hyperlink{F33}{F33}, khi giờ AI tăng tới khoảng 11 giờ/tuần, GPA trung bình của nhóm Advanced tăng từ 3.350 lên 3.426, còn nhóm Beginner gần như phẳng (3.325 - 3.358). OLS main effects giả định cùng một độ dốc giờ AI cho mọi nhóm; tương tác cho phép kiểm tra giả định này.
+\item EDA đề xuất đặc trưng \texttt{AI\_\allowbreak{}Prompt\_\allowbreak{}Interaction} = Hc × dummy Prompt Skill, giữ main effects (\protect\hyperlink{T33}{T33}). Đây là cơ sở trực tiếp cho term H × K. EDA chưa báo cáo RMSE validation của mô hình tương tác hoàn chỉnh.
+\end{itemize}
+\item \textbf{Mục tiêu:} kiểm tra liên hệ giữa giờ AI, mục đích sử dụng và kỹ năng prompt với Post GPA có thay đổi theo nhóm sinh viên không. Không diễn giải thành tác động nhân quả.
+\item \textbf{Feature Engineering:} E0 (one-hot theo mức tham chiếu, chỉ trừ tâm) + E2 làm trọng tâm. I1 - I3 thêm dần 14 term ưu tiên (Hc × K, Hc × U, U × K); I4 thêm 2 term mở rộng Hc × Pc và Hc × Sc. Không dùng E1, E3 để tách riêng đóng góp của tương tác. Ưu tiên tương tác hai chiều; không nhân các mức ordinal dạng số.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth,height=0.36\textheight,keepaspectratio]{../reports/figures/F33_ai_hours_vs_gpa_by_prompt_skill.png}
+\caption{GPA theo giờ AI ở từng mức Prompt Skill (\protect\hyperlink{F33}{F33})}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Ý tưởng:} cùng số giờ dùng AI nhưng GPA dự đoán có thể khác nhau tùy mục đích sử dụng và kỹ năng prompt. Thành phần tương tác cho phép độ dốc theo giờ AI thay đổi giữa các nhóm.
+\item \textbf{Biến:}
+\begin{itemize}
+\item Đủ 12 biến.
+\item Biến liên tục chỉ trừ tâm, không chia độ lệch chuẩn, để hệ số đọc theo đơn vị gốc (GPA mỗi giờ).
+\item Biến định danh và thứ bậc mã hóa one-hot.
+\end{itemize}
+\item \textbf{Biến thể} (H = giờ AI, U = Use Case, K = Prompt Skill, P = Pre GPA, S = Study Hours):
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Interaction Linear Regression}
+\begin{tabular}{l l r}
+\toprule
+\textbf{Cấu hình} & \textbf{Thêm} & \textbf{Số term} \\
+\midrule
+I0 & Main effects & 39 \\
+I1 & H × K & 41 \\
+I2 & + H × U & 45 \\
+\textbf{I3} & + U × K & \textbf{53} \\
+I4 & + H × P, H × S & 55 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Cách chọn:}
+\begin{itemize}
+\item Dùng 5-fold CV trên train.
+\item Dự đoán clip về [0, 4].
+\item Chọn CV RMSE thấp nhất; các cấu hình cách mức thấp nhất không quá 0.1\% thì ưu tiên mô hình ít term hơn (nguyên tắc parsimony).
+\end{itemize}
+\par I4 có CV RMSE thấp nhất (0.147461), nhưng I3 (0.147486) nằm trong ngưỡng 0.1\% và có ít hơn 2 term, nên \textbf{I3 được chọn}.
+\item \textbf{Ablation:} I3 bỏ Anxiety; I3 bỏ cả nhóm D.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth,height=0.36\textheight,keepaspectratio]{../outputs/interaction/runs/20261124_220945_a68cb6d/figures/05_cv_rmse.png}
+\caption{CV RMSE I0 - I4}
+\end{figure}
+
+\subsection{Piecewise Linear Regression}
+
+\begin{itemize}
+\item \textbf{Cơ sở lựa chọn (từ EDA):}
+\begin{itemize}
+\item Chia giờ AI thành 4 nhóm theo phân vị train, số mẫu gần bằng nhau: 0 - 2.39 giờ (8,760 mẫu), 2.39 - 5.8 (8,742), 5.8 - 11.692 (8,748), 11.692 - 40 (8,750). Mean GPA Change lần lượt là 0.187, 0.205, 0.229, 0.189: tăng tới khoảng 11.7 giờ rồi giảm (\protect\hyperlink{T23}{T23}, \protect\hyperlink{F32}{F32}). Xu hướng này là cơ sở thử các độ dốc khác nhau theo khoảng giờ.
+\item Giờ AI lệch phải (skewness 1.61; \protect\hyperlink{T35}{T35}). Knot đặt theo phân vị train giúp mỗi đoạn có đủ mẫu. Phân vị chỉ là ứng viên, không đồng nghĩa là điểm đổi dốc thật.
+\item 9.63\% train có Post GPA = 4.0 (\protect\hyperlink{T18}{T18}). Hinge trên Pre GPA cho phép độ dốc đổi ở vùng GPA cao. Spline không tự áp đặt giới hạn 4.0.
+\end{itemize}
+\item \textbf{Mục tiêu:} kiểm tra linear spline có biểu diễn quan hệ linh hoạt hơn đa thức bậc 2 toàn cục, trong khi vẫn tuyến tính theo hệ số hồi quy, hay không.
+\item \textbf{Feature Engineering:} E0 (one-hot, điền thiếu, knot xác định trên train) + E3 làm trọng tâm: 3 hinge giờ AI tại các phân vị ở \protect\hyperlink{T23}{T23} (S2), giữ H để học độ dốc đoạn đầu; hinge Pre GPA với knot chọn bằng CV (S3). E2 tùy chọn: H và các hinge × U, giữ main effects (S4). Không dùng E1, để so sánh với Polynomial trên cùng main effects. Hai bước S5 (hinge cho Tool Diversity, Dependency, Anxiety) và S6 (U × K, lấy từ nhóm E2 chung) nằm ngoài kế hoạch ban đầu.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth,height=0.36\textheight,keepaspectratio]{../reports/figures/F32_gpa_change_by_ai_usage_hours.png}
+\caption{Mean GPA Change theo 4 nhóm giờ AI (\protect\hyperlink{F32}{F32})}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Ý tưởng:} \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} lệch phải và GPA có trần, nên một đường thẳng duy nhất có thể không đủ. Mô hình dùng \textbf{hinge} max(0, x - k) để độ dốc được đổi sau mỗi knot k, trong khi đường vẫn liên tục.
+\item \textbf{Biến:}
+\begin{itemize}
+\item Đủ 12 biến, giữ đơn vị gốc, không scale.
+\item Ngành, Use Case, Prompt Skill, \textbf{\texttt{Year\_\allowbreak{}of\_\allowbreak{}Study} và \texttt{Institutional\_\allowbreak{}Policy}} mã hóa one-hot, bỏ một mức làm tham chiếu. Biến thiếu được điền mức phổ biến nhất trước khi mã hóa.
+\item \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} và \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} vẫn dùng như điểm số (một hệ số mỗi biến ở S0; S5 thêm hinge cho hai biến này).
+\item Biến số thiếu được điền median.
+\end{itemize}
+\item \textbf{Biến thể:} mỗi bước xây trên bước trước.
+\end{itemize}
+
+\Needspace{8\baselineskip}
+{\small
+\begin{xltabular}{\linewidth}{l >{\raggedright\arraybackslash}X >{\raggedleft\arraybackslash}p{1.80cm}}
+\caption{Piecewise Linear Regression}\\
+\toprule
+\textbf{Cấu hình} & \textbf{Thêm} & \textbf{Số term} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Cấu hình} & \textbf{Thêm} & \textbf{Số term} \\
+\midrule
+\endhead
+S0 & OLS baseline & 23 \\* \midrule[0.3pt]
+S1 & 1 hinge giờ AI tại median & 24 \\ \midrule[0.3pt]
+S2 & 3 hinge giờ AI tại phân vị 25/50/75\% (2.39 / 5.78 / 11.73 giờ) & 26 \\ \midrule[0.3pt]
+S3 & + 1 hinge Pre GPA, knot chọn bằng CV (phân vị 75\% = 3.52) & 27 \\ \midrule[0.3pt]
+S4 & + giờ AI và các hinge × Use Case & 43 \\ \midrule[0.3pt]
+S5 & + hinge cho Tool Diversity, Dependency, Anxiety & 48 \\ \midrule[0.3pt]
+\textbf{S6} & + Use Case × Prompt Skill & \textbf{56} \\* \midrule[0.3pt]
+S6+ & S6, clip dự đoán về [0, 4] (không fit lại) & 56 \\
+\bottomrule
+\end{xltabular}
+}
+
+\begin{itemize}
+\item \textbf{Cách chọn:}
+\begin{itemize}
+\item Dùng 5-fold CV trên train, cùng fold cho mọi cấu hình, rồi đối chiếu với validation.
+\item S6 có CV và validation RMSE thấp nhất trong S0 - S6. Mô hình fit trên train.
+\item S6+ dùng đúng mô hình S6, chỉ clip sau khi dự đoán, để tách tác động của clip khỏi tác động của đặc trưng. Mô hình lưu (\texttt{final\_\allowbreak{}model\_\allowbreak{}onehot.json}) là S6 không clip.
+\end{itemize}
+\end{itemize}
+
+\subsection{Polynomial Regression}
+
+\begin{itemize}
+\item \textbf{Cơ sở lựa chọn (từ EDA):}
+\begin{itemize}
+\item Mean GPA Change theo 4 nhóm giờ AI tăng rồi giảm (0.187, 0.205, 0.229, 0.189; \protect\hyperlink{T23}{T23}, \protect\hyperlink{F32}{F32}), trong khi Pearson giữa giờ AI và Post GPA chỉ -0.019 (\protect\hyperlink{T19}{T19}). Liên hệ tuyến tính gần 0 nhưng xu hướng theo nhóm có dạng cong. Đây là cơ sở kiểm tra quan hệ phi tuyến, dù chưa chứng minh dạng hàm khi đã kiểm soát các biến khác.
+\item EDA đã thử thêm Hc² vào OLS thăm dò đủ 12 biến: RMSE validation giảm từ 0.15711 xuống 0.15632, hệ số bậc 2 = -0.000197 (\protect\hyperlink{T35}{T35}, \protect\hyperlink{F53}{F53}). Trừ tâm làm VIF cặp giữa H và H² giảm từ 7.83 xuống 2.33.
+\item 3,371/35,000 dòng train (9.63\%) có Post GPA = 4.0 (\protect\hyperlink{T18}{T18}). Hiệu ứng trần là cơ sở thử thêm Pc², nhưng đa thức không bảo đảm dự đoán nằm trong miền GPA.
+\end{itemize}
+\item \textbf{Mục tiêu:} kiểm tra cơ sở đa thức có cải thiện khả năng biểu diễn quan hệ phi tuyến và giảm sai số so với OLS main effects không.
+\item \textbf{Feature Engineering:} kế hoạch là E0 + E1 làm trọng tâm: Hc² (ưu tiên vì \protect\hyperlink{T35}{T35} đã có kết quả validation), Pc² (tùy chọn), Hc³ (mở rộng nếu bậc 2 chưa đủ); giữ Hc, Pc làm main effects; không tạo đa thức trên dummy; không dùng E2, E3 để tách riêng ảnh hưởng của đa thức. \textbf{Bản cài đặt rộng hơn kế hoạch:} \texttt{PolynomialFeatures} bậc 1 - 6 trên cả 4 biến liên tục (P, S, H, Tool Diversity), gồm cả lũy thừa và tích chéo giữa chúng (ví dụ P × H, H² × S). Ở bậc 4 có 69 term đa thức, cộng 34 cột dummy và \texttt{Paid\_\allowbreak{}Subscription} thành 104 đặc trưng. Như vậy mô hình chọn chứa cả tương tác giữa các biến liên tục, không chỉ Hc² và Pc². Đa thức vẫn chỉ áp dụng trên biến liên tục, không trên dummy.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth,height=0.36\textheight,keepaspectratio]{../reports/figures/F53_linear_vs_polynomial_relationship.png}
+\caption{Quan hệ tuyến tính và bậc 2 giữa giờ AI và Post GPA (\protect\hyperlink{F53}{F53})}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Ý tưởng:} bắt quan hệ phi tuyến bằng cách mở rộng đa thức, đồng thời khảo sát đánh đổi bias - variance khi tăng bậc.
+\item \textbf{Biến:}
+\begin{itemize}
+\item Mở rộng đa thức chỉ áp dụng trên 4 biến liên tục: Pre GPA, Study Hours, GenAI Hours, Tool Diversity. Quy trình là chuẩn hóa, sinh đa thức, rồi chuẩn hóa lại.
+\item Biến định danh mã hóa one-hot (bỏ mức đầu); \texttt{Paid\_\allowbreak{}Subscription} giữ dạng 0/1.
+\end{itemize}
+\item \textbf{Biến thể:}
+\begin{itemize}
+\item Bậc 1 - 6, mỗi bậc thử OLS, Ridge và Lasso.
+\item Version 1 dùng nhóm A + B + C (10 biến, không có biến tâm lý).
+\item Version 2 dùng đủ A + B + C + D (12 biến).
+\end{itemize}
+\item \textbf{Cách chọn:} 5-fold CV trên train, chọn mô hình có validation MSE thấp nhất. Kết quả là \textbf{bậc 4, Version 2} (104 đặc trưng sau mở rộng).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth,height=0.36\textheight,keepaspectratio]{../outputs/polynomial/figures/05_bias_variance_tradeoff.png}
+\caption{Bias-variance theo bậc}
+\end{figure}
+
+\subsection{Elastic Net}
+
+\begin{itemize}
+\item \textbf{Cơ sở lựa chọn (từ EDA):}
+\begin{itemize}
+\item Tín hiệu dự đoán phân bố không đều: Pre GPA có Pearson 0.926, trong khi Tool Diversity chỉ 0.026; AI Dependency và Anxiety có Spearman -0.009 và -0.014 (\protect\hyperlink{T19}{T19}, \protect\hyperlink{T20}{T20}). Cần kiểm tra đóng góp có điều kiện của từng biến thay vì loại biến chỉ dựa trên tương quan biên.
+\item One-hot làm 12 biến gốc thành 39 term; riêng Dependency và Anxiety chiếm 18 cột dummy (46.2\%). Khi thêm E1 và E2 ưu tiên, số term tăng lên 54 - 55. Đây là cơ sở để thử mô hình thưa hơn, không phải bằng chứng dữ liệu có số chiều quá cao (n = 35,000).
+\item OLS thăm dò trên validation: RMSE giảm từ 0.16256 (chỉ biến học tập: Pre GPA, Major, Year, Study Hours) xuống 0.15711 (đủ 12 biến), và 0.15632 khi thêm Hc² (\protect\hyperlink{T29}{T29}, \protect\hyperlink{T35}{T35}, \protect\hyperlink{F49}{F49}). Các nhóm biến bổ sung có giá trị khi gộp lại, nhưng chưa rõ term nào thực sự cần.
+\end{itemize}
+\item \textbf{Mục tiêu:} kết hợp L1 (đưa hệ số về 0) và L2 (co hệ số, ổn định khi các term tương quan) để kiểm tra có giảm được số term mà vẫn giữ hiệu năng không.
+\item \textbf{Feature Engineering:} cùng tập ứng viên theo kế hoạch với Ridge: E0 + E1 (EN2 thêm Hc²; Pc² không dùng) + E2 (EN3 thêm đủ 14 term ưu tiên Hc × U, Hc × K, U × K). Main effects luôn nằm trong tập ứng viên; tính phân cấp được kiểm tra sau khi chọn (mục 4.3). E3 tùy chọn, không thử. Việc chọn term do phạt L1 + L2 trong estimator đảm nhận, xét từng cột đã mã hóa, không tự động loại cả nhóm biến.
+\item \textbf{Ý tưởng:} khi thêm nhiều term tương tác và đa thức, số cột tăng và các cột tương quan với nhau. Elastic Net kết hợp phạt L1 (đưa hệ số về đúng 0, tức tự chọn biến) và L2 (co hệ số).
+\item \textbf{Biến:}
+\begin{itemize}
+\item Đủ 12 biến, trừ tâm các biến liên tục.
+\item Biến định danh mã hóa one-hot, bỏ mức đầu.
+\item Toàn bộ ma trận được chuẩn hóa \texttt{StandardScaler}, fit trong từng fold.
+\end{itemize}
+\item \textbf{Biến thể:}
+\begin{itemize}
+\item EN1: main effects, 39 term.
+\item EN2: EN1 + H², 40 term.
+\item \textbf{EN3:} EN2 + H × U, H × K, U × K, tổng 54 term.
+\item EN3 bỏ Anxiety (45 term), làm ablation.
+\end{itemize}
+\item \textbf{Cách chọn:}
+\begin{itemize}
+\item Lưới α $\in$ \{0.0001, 0.001, 0.01, 0.1, 1, 10\} × l1\_\allowbreak{}ratio $\in$ \{0.1, 0.5, 0.7, 0.9, 0.95, 0.99, 1.0\}.
+\item 5-fold CV trên train; các cấu hình chênh không quá 0.1\% so với mức tốt nhất thì chọn mô hình thưa hơn.
+\item CV tốt nhất là α = 0.0001 (CV RMSE 0.149642, khoảng 51 hệ số khác 0). Mô hình chọn là \textbf{α = 0.001} (CV RMSE 0.149782, \textbf{35/54 hệ số khác 0}), nằm trong ngưỡng 0.1\% và thưa hơn.
+\end{itemize}
+\item \textbf{Lưu ý:} mô hình chọn có \textbf{l1\_\allowbreak{}ratio = 1.0}, tức thực chất là \textbf{Lasso thuần (chỉ phạt L1)}, không phải trộn L1 + L2.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth,height=0.36\textheight,keepaspectratio]{../outputs/elastic_net/figures/05_hyperparameter_heatmap.png}
+\caption{Heatmap CV RMSE theo alpha và l1\_\allowbreak{}ratio}
+\end{figure}

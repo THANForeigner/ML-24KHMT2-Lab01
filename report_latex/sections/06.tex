@@ -1,0 +1,119 @@
+\section{Ứng dụng}
+
+Nhóm xây dựng một web app bằng \textbf{Streamlit} (thư mục \texttt{app/\allowbreak{}}). App dùng lại 6 mô hình đã train và lưu trong \texttt{outputs/\allowbreak{}}, không train lại. App có ba trang, chọn ở thanh bên trái: \textbf{Tổng quan}, \textbf{Thử dự đoán} và \textbf{So sánh}.
+
+\Needspace{8\baselineskip}
+
+\subsection{Tính năng chính}
+
+{\small
+\begin{xltabular}{\linewidth}{>{\hsize=1.00\hsize\raggedright\arraybackslash}X >{\hsize=1.00\hsize\raggedright\arraybackslash}X}
+\caption{Tính năng chính}\\
+\toprule
+\textbf{Yêu cầu của đề} & \textbf{Cách app đáp ứng} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Yêu cầu của đề} & \textbf{Cách app đáp ứng} \\
+\midrule
+\endhead
+Nhập dữ liệu hoặc chỉnh feature để dự đoán & Trang \textbf{Thử dự đoán}: chọn 1 trong 6 mô hình, nhập hồ sơ sinh viên qua form 12 biến. Nút “Điền dữ liệu mẫu” lần lượt nạp một dòng của tập train. Với Simple, người dùng chọn thêm biến thể M01 - M05 và form chỉ còn đúng 1 biến. \\* \midrule[0.3pt]
+Hiển thị kết quả rõ ràng & Ô “GPA dự đoán” hiện giá trị với 3 chữ số thập phân, cập nhật ngay khi đổi bất kỳ ô nào. Nếu dự đoán nằm ngoài [0, 4], app hiện cảnh báo và giữ nguyên giá trị (không clip). \\ \midrule[0.3pt]
+Trực quan hóa ảnh hưởng của biến đầu vào & \textbf{Đường what-if}: chọn một biến (GPA trước kỳ, giờ tự học, giờ AI, số công cụ, mức phụ thuộc AI), cho biến đó chạy hết miền giá trị của train trong khi các biến khác giữ nguyên, rồi vẽ GPA dự đoán; chấm cam là hồ sơ hiện tại. Trang \textbf{So sánh} có thêm biểu đồ cột dự đoán của 6 mô hình cho cùng một hồ sơ và biểu đồ thực tế so với dự đoán trên validation. \\* \midrule[0.3pt]
+Thống kê hiệu năng (tùy chọn) & Trang \textbf{So sánh}: bảng MAE, MSE, RMSE, R² của từng mô hình trên 7,500 dòng validation. \\
+\bottomrule
+\end{xltabular}
+}
+
+\subsection{Giao diện}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth,height=0.32\textheight,keepaspectratio]{../docs/images/app/app_01_tong_quan.png}
+\caption{Trang Tổng quan: số mô hình đã tải được (6/6), số biến đầu vào và mô tả ngắn của từng mô hình.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth,height=0.32\textheight,keepaspectratio]{../docs/images/app/app_02_nhap_lieu.png}
+\caption{Trang Thử dự đoán: chọn mô hình (ở đây là Piecewise) và nhập hồ sơ theo ba nhóm biến.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth,height=0.32\textheight,keepaspectratio]{../docs/images/app/app_03_du_doan_what_if.png}
+\caption{Kết quả dự đoán và đường what-if theo giờ dùng AI. Hồ sơ này cho GPA dự đoán 4.381 > 4 nên app hiện cảnh báo ngoài miền.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth,height=0.32\textheight,keepaspectratio]{../docs/images/app/app_04_so_sanh_ho_so.png}
+\caption{Trang So sánh: dự đoán của 6 mô hình cho cùng một hồ sơ, dạng biểu đồ cột và bảng. Ảnh chụp trước khi cập nhật mô hình Ridge, nên dòng Ridge là số của mô hình cũ.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth,height=0.32\textheight,keepaspectratio]{../docs/images/app/app_05_hieu_nang.png}
+\caption{Bảng MAE, MSE, RMSE, R² trên validation. Simple không được chấm vì artifact của Simple đã fit trên train + validation. Ảnh chụp trước khi cập nhật mô hình Ridge: dòng Ridge (RMSE 0.1607) là số cũ; mô hình Ridge hiện tại cho RMSE 0.1504 (mục 6.4).}
+\end{figure}
+
+\subsection{Đầu vào và đầu ra}
+
+\textbf{Đầu vào:} 12 biến, giống tập biến của mô hình. Miền giá trị lấy từ tập train.
+
+\Needspace{8\baselineskip}
+{\small
+\begin{xltabular}{\linewidth}{l >{\hsize=0.84\hsize\raggedright\arraybackslash}X l >{\hsize=1.16\hsize\raggedright\arraybackslash}X}
+\caption{Đầu vào và đầu ra}\\
+\toprule
+\textbf{Biến} & \textbf{Tên trên app} & \textbf{Kiểu nhập} & \textbf{Miền giá trị} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Biến} & \textbf{Tên trên app} & \textbf{Kiểu nhập} & \textbf{Miền giá trị} \\
+\midrule
+\endhead
+\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} & GPA trước học kỳ & Ô số & 1.183 - 3.998 \\* \midrule[0.3pt]
+\texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} & Giờ tự học truyền thống & Ô số & 1.0 - 35.86 \\ \midrule[0.3pt]
+\texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} & Giờ dùng AI mỗi tuần & Ô số & 0 - 40 \\ \midrule[0.3pt]
+\texttt{Tool\_\allowbreak{}Diversity} & Số công cụ & Danh sách & 1 - 5 \\ \midrule[0.3pt]
+\texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} & Mức phụ thuộc AI & Danh sách & 1 - 10 \\ \midrule[0.3pt]
+\texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} & Mức lo âu khi thi & Danh sách & 1 - 10 \\ \midrule[0.3pt]
+\texttt{Year\_\allowbreak{}of\_\allowbreak{}Study} & Năm học & Danh sách & 5 mức (Năm nhất ... Sau đại học) \\ \midrule[0.3pt]
+\texttt{Major\_\allowbreak{}Category} & Nhóm ngành & Danh sách & 5 mức \\ \midrule[0.3pt]
+\texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} & Mục đích dùng AI & Danh sách & 5 mức \\ \midrule[0.3pt]
+\texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} & Kỹ năng viết prompt & Danh sách & 3 mức \\ \midrule[0.3pt]
+\texttt{Institutional\_\allowbreak{}Policy} & Quy định của trường & Danh sách & 3 mức \\* \midrule[0.3pt]
+\texttt{Paid\_\allowbreak{}Subscription} & Có thuê bao trả phí & Danh sách & Có / Không \\
+\bottomrule
+\end{xltabular}
+}
+
+Danh sách hiển thị nhãn tiếng Việt nhưng truyền giá trị gốc của dữ liệu vào mô hình.
+
+\Needspace{4\baselineskip}
+\textbf{Đầu ra:}
+
+\begin{itemize}
+\item GPA dự đoán của mô hình đang chọn (một số thực, không clip).
+\item Đường what-if của biến đang khảo sát.
+\item Trang So sánh: dự đoán của cả 6 mô hình cho cùng hồ sơ, và bảng metric trên validation.
+\end{itemize}
+
+\subsection{Cách app dùng mô hình đã train}
+
+\begin{enumerate}
+\item \textbf{Nạp mô hình:} app giữ danh sách 6 file \texttt{.joblib} do notebook lưu. Mỗi file là cả pipeline (tiền xử lý + mô hình). App nạp mỗi file một lần (cache) và thử dự đoán một dòng ngay khi nạp; mô hình nào lỗi sẽ được báo ở thanh bên.
+\item \textbf{Dự đoán:} form tạo một DataFrame 1 dòng với đúng tên cột gốc, rồi gọi \texttt{predict} của pipeline. Việc chuẩn hóa, one-hot, tạo hinge hay term tương tác đều nằm trong pipeline, nên app không lặp lại bước tiền xử lý.
+\item \textbf{Xử lý riêng:}
+\begin{itemize}
+\item Piecewise: app nạp bản S6 one-hot ở mục 3.4. Năm học và Quy định của trường được truyền nguyên nhãn gốc, pipeline tự one-hot.
+\item Ridge: app nạp mô hình ở mục 3.2 (α = 268.3); Hc² và 14 term tương tác do pipeline tự tạo. App tắt bước clip trong bộ nhớ để dự đoán thô, file \texttt{.joblib} không bị sửa.
+\end{itemize}
+\item \textbf{Dữ liệu:} app chỉ đọc train (miền giá trị của form, dữ liệu mẫu) và validation (bảng metric). App kiểm tra SHA-256 của hai file trước khi dùng. App \textbf{không đọc tập test}.
+\item \textbf{Khác biệt với mục 4:} app tính metric trên validation \textbf{không clip}. Vì vậy số của Piecewise (RMSE 0.14607), Elastic Net (0.15008) và Polynomial (0.15636) khớp bảng 4.1, còn Ridge (0.15043) và Interaction (0.15069) cao hơn bảng 4.1 (0.14788 và 0.14758), vì bảng 4.1 dùng bản có clip. Trên validation, Ridge không clip dự đoán vượt 4.0 ở 393 dòng (5.24\%). App cũng cho MAE của Polynomial trên validation là 0.12206, số mà notebook Polynomial chưa xuất.
+\end{enumerate}
+
+\subsection{Video demo}
+
+Video demo: \textit{(gắn link sau)}

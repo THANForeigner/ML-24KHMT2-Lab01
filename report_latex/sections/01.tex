@@ -1,0 +1,93 @@
+\section{Bài toán và động lực}
+
+\textbf{Bài toán:} Dự đoán \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} (GPA cuối học kỳ, thang 0 - 4) của sinh viên từ 12 biến gốc về học tập, cách sử dụng Generative AI, bối cảnh chính sách và tâm lý người học. Target là số liên tục, nên đây là bài toán hồi quy có giám sát.
+
+\textbf{Động lực:} Sinh viên dùng GenAI ngày càng nhiều. Nhóm muốn biết thói quen dùng AI (số giờ, mục đích, kỹ năng viết prompt) có giúp dự đoán GPA cuối kỳ tốt hơn không, khi đã biết các yếu tố học tập quen thuộc như GPA đầu kỳ và thời gian tự học.
+
+\textbf{Đầu vào:} 12 biến, chia 4 nhóm. Người dùng chỉ nhập 12 biến này; các đặc trưng thêm (bình phương, tương tác, ...) do mô hình tự tạo.
+
+\Needspace{8\baselineskip}
+{\small
+\begin{xltabular}{\linewidth}{l l >{\raggedright\arraybackslash}X}
+\caption{Nhóm A: Academic Features}\\
+\toprule
+\textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
+\midrule
+\endhead
+\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} & Linear & Biến dự đoán mạnh nhất: GPA đầu kỳ cao thì GPA cuối kỳ thường cũng cao \\* \midrule[0.3pt]
+\texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} & Linear & Sinh viên tự học nhiều thường tăng GPA nhiều hơn trong kỳ \\ \midrule[0.3pt]
+\texttt{Year\_\allowbreak{}of\_\allowbreak{}Study} & One-hot & Có thứ tự, nhưng khoảng cách giữa các năm chưa chắc bằng nhau \\* \midrule[0.3pt]
+\texttt{Major\_\allowbreak{}Category} & One-hot & Kiểm soát khác biệt giữa các ngành học \\
+\bottomrule
+\end{xltabular}
+}
+
+Nhóm này làm nền: phải có nó thì mới tách được phần đóng góp riêng của nhóm AI.
+
+\Needspace{8\baselineskip}
+{\small
+\begin{xltabular}{\linewidth}{l >{\hsize=0.64\hsize\raggedright\arraybackslash}X >{\hsize=1.36\hsize\raggedright\arraybackslash}X}
+\caption{Nhóm B: AI Usage Features}\\
+\toprule
+\textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
+\midrule
+\endhead
+\texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} & Numeric (raw input) & Biến trọng tâm; quan hệ với GPA không theo đường thẳng \\* \midrule[0.3pt]
+\texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} & One-hot & GPA khác nhau rõ giữa các mục đích dùng AI \\ \midrule[0.3pt]
+\texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} & One-hot & Nhóm Advanced có GPA cao hơn hai nhóm còn lại \\ \midrule[0.3pt]
+\texttt{Tool\_\allowbreak{}Diversity} & Linear & Liên hệ yếu với GPA, giữ lại để xem có đóng góp thêm không \\* \midrule[0.3pt]
+\texttt{Paid\_\allowbreak{}Subscription} & Binary & Xem việc dùng bản AI trả phí có giúp dự đoán không \\
+\bottomrule
+\end{xltabular}
+}
+
+Trong nhóm này, số giờ dùng AI, mục đích dùng và kỹ năng prompt là ba biến được quan tâm nhiều nhất.
+
+\Needspace{8\baselineskip}
+{\small
+\begin{xltabular}{\linewidth}{l l >{\raggedright\arraybackslash}X}
+\caption{Nhóm C: Contextual Features}\\
+\toprule
+\textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
+\midrule
+\endhead
+\texttt{Institutional\_\allowbreak{}Policy} & One-hot & Xem chính sách AI của trường có liên quan đến GPA không \\
+\bottomrule
+\end{xltabular}
+}
+
+EDA chưa thấy biến này ảnh hưởng rõ đến GPA, nên nó chỉ là biến phụ.
+
+\Needspace{8\baselineskip}
+{\small
+\begin{xltabular}{\linewidth}{l l >{\raggedright\arraybackslash}X}
+\caption{Nhóm D: Psychological Features}\\
+\toprule
+\textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
+\midrule
+\endhead
+\texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} & One-hot & Xét riêng thì gần như không liên hệ với GPA; cần xem khi kết hợp với các biến khác \\ \midrule[0.3pt]
+\texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} & One-hot & Xét riêng thì gần như không liên hệ với GPA \\
+\bottomrule
+\end{xltabular}
+}
+
+Mức lo âu khi thi chỉ có được vào kỳ thi, nên nếu dự đoán sớm hơn thì không dùng được biến này. Vì vậy một số mô hình được huấn luyện thêm một bản không có Anxiety để so sánh.
+
+\textbf{Đầu ra:} một giá trị GPA dự đoán.

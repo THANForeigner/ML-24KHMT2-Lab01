@@ -1,0 +1,113 @@
+% Phụ lục ký hiệu (viết tay, không sinh từ report.md; md2tex.py không ghi đè file này)
+\appendix
+\section{Ký hiệu và mã tham chiếu}
+
+\subsection{Mã bảng và hình của EDA (T-NN, F-NN)}
+
+Mã \textbf{T-NN} là bảng và mã \textbf{F-NN} là hình của EDA chung cả nhóm, nằm trong \texttt{reports/tables/} và \texttt{reports/figures/} (tổng hợp tại \texttt{reports/EDA\_REPORT.md}). Ví dụ T19 là \texttt{T19\_pearson\_with\_target.csv}, F41 là \texttt{F41\_vif\_comparison.png}. Mọi thống kê EDA tính trên train (n = 35,000), trừ T29 và T35 là kết quả trên validation.
+
+\Needspace{8\baselineskip}
+{\footnotesize
+\begin{xltabular}{\linewidth}{l X}
+\caption{Các bảng (T-NN) và hình (F-NN) của EDA được trích dẫn}\\
+\toprule
+\textbf{Mã} & \textbf{Nội dung} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Nội dung} \\
+\midrule
+\endhead
+\hypertarget{T18}{T18} & Mức tập trung GPA ở biên (Post GPA = 4.0) \\
+\hypertarget{T19}{T19} & Tương quan Pearson giữa các biến và target \\
+\hypertarget{T20}{T20} & Tương quan Spearman giữa các biến và target \\
+\hypertarget{T21}{T21} & Biến phân loại so với target \\
+\hypertarget{T22}{T22} & Tóm tắt khác biệt giữa các nhóm \\
+\hypertarget{T23}{T23} & Nhóm theo cường độ dùng AI (4 nhóm giờ AI) \\
+\hypertarget{T25}{T25} & Tóm tắt phân tích tương tác \\
+\hypertarget{T26}{T26} & Tóm tắt theo nhóm con \\
+\hypertarget{T28}{T28} & Phân tích VIF \\
+\hypertarget{T29}{T29} & Kết quả hồi quy thăm dò (OLS, trên validation) \\
+\hypertarget{T31}{T31} & Chẩn đoán giả định hồi quy \\
+\hypertarget{T33}{T33} & Định nghĩa các đặc trưng dẫn xuất \\
+\hypertarget{T35}{T35} & So sánh biến gốc và biến đã biến đổi (trên validation) \\
+\hypertarget{T36}{T36} & Khuyến nghị mã hóa biến \\
+\hypertarget{T37}{T37} & Khuyến nghị chuẩn hóa biến \\
+\hypertarget{T40}{T40} & Ma trận thời điểm có sẵn của từng đặc trưng (rủi ro rò rỉ) \\
+\hypertarget{T45}{T45} & Ma trận quyết định đặc trưng \\
+\midrule
+\hypertarget{F32}{F32} & GPA Change theo số giờ dùng AI \\
+\hypertarget{F33}{F33} & Giờ AI và GPA theo Prompt Skill \\
+\hypertarget{F36}{F36} & Heatmap Use Case và Prompt Skill \\
+\hypertarget{F38}{F38} & Giờ AI và GPA Change theo Pre GPA \\
+\hypertarget{F41}{F41} & So sánh VIF \\
+\hypertarget{F47}{F47} & Cook's distance \\
+\hypertarget{F49}{F49} & So sánh các mô hình thăm dò \\
+\hypertarget{F53}{F53} & Quan hệ tuyến tính và đa thức \\
+\bottomrule
+\end{xltabular}
+}
+
+\subsection{Ký hiệu đặc trưng, biến và biến thể mô hình}
+
+\Needspace{8\baselineskip}
+{\small
+\begin{xltabular}{\linewidth}{l X}
+\caption{Ký hiệu đặc trưng, biến và biến thể mô hình}\\
+\toprule
+\textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+\midrule
+\endhead
+H & \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} \\
+P & \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} \\
+S & \texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} \\
+Hc, Pc, Sc & H, P, S sau khi trừ mean của train (trừ tâm) \\
+U & 4 cột dummy của \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} \\
+K & 2 cột dummy của \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} \\
+Hc², Pc², Hc³ & Hạng tử đa thức bậc 2, bậc 3 của biến đã trừ tâm \\
+Hc × U, Hc × K, U × K & Hạng tử tương tác \\
+max(0, H - k) & Hinge (hàm bản lề) tại knot k \\
+Nhóm A, B, C, D & Bốn nhóm biến đầu vào (mục 1); nhóm D là nhóm ablation (có \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams}) \\
+\midrule
+E0 - E3 & Bốn nhóm Feature Engineering dùng chung (mục 2.5): E0 tiền xử lý chung, E1 Polynomial, E2 Interaction, E3 Piecewise / Spline \\
+M01 - M05 & Năm mô hình Simple LR, mỗi mô hình một biến (M03 là \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA}) \\
+I0 - I4 & Các mức thêm dần tương tác của Interaction \\
+S0 - S6, S6+ & Các mức thêm dần hinge và tương tác của Piecewise; S6+ là S6 có clip [0, 4] \\
+EN1 - EN3 & Ba tập đặc trưng ứng viên của Elastic Net (EN3 gồm 54 term) \\
+Version 1, 2 & Polynomial không có (Version 1) hoặc có (Version 2) nhóm D \\
+\bottomrule
+\end{xltabular}
+}
+
+\Needspace{14\baselineskip}
+\subsection{Chỉ số và thuật ngữ}
+
+\Needspace{8\baselineskip}
+{\small
+\begin{xltabular}{\linewidth}{l X}
+\caption{Chỉ số và thuật ngữ}\\
+\toprule
+\textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+\midrule
+\endhead
+n & Số mẫu \\
+MAE, MSE, RMSE & Sai số tuyệt đối trung bình, sai số bình phương trung bình, căn của MSE \\
+R² & Hệ số xác định \\
+OLS & Bình phương tối thiểu thông thường (không phạt) \\
+CV & Cross-validation (kiểm định chéo) \\
+VIF & Variance Inflation Factor, đo mức đa cộng tuyến \\
+α, l1\_ratio & Độ mạnh của phạt và tỷ lệ L1 trong phạt L1 + L2 \\
+Quy tắc 1-SE & Chọn mô hình đơn giản nhất có sai số trong phạm vi một sai số chuẩn so với mô hình tốt nhất \\
+Clip [0, 4] & Cắt dự đoán về khoảng GPA hợp lệ \\
+Train, validation, test & Tập huấn luyện (35,000), validation (7,500), test (7,500) \\
+\bottomrule
+\end{xltabular}
+}
