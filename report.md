@@ -105,7 +105,7 @@ Mức lo âu khi thi chỉ có được vào kỳ thi, nên nếu dự đoán s�
 - **Tính chất:** dữ liệu synthetic (nhân tạo), giấy phép CC0-1.0, phiên bản 1.
 - **Kích thước:** 50,000 dòng × 16 cột.
 - **Target:** `Post_Semester_GPA`.
-- **Nghiên cứu khác trên cùng dataset:** các nghiên cứu khác dùng cùng dataset cũng loại `Skill_Retention_Score` và `Burnout_Risk_Level` vì hai biến này đo sau học kỳ (Amanda & Hendrastuty, 2026; Amponsah et al., 2026). Họ coi dữ liệu là synthetic nên không diễn giải nhân quả (Amponsah et al., 2026).
+- **Nghiên cứu khác trên cùng dataset:** Amanda & Hendrastuty (2026) và Amponsah et al. (2026) cũng loại `Skill_Retention_Score` và `Burnout_Risk_Level` vì hai biến này đo sau học kỳ. Amponsah et al. (2026) coi dữ liệu là synthetic và không diễn giải nhân quả.
 
 ### 2.2 Mô tả biến
 
@@ -266,13 +266,13 @@ Cả nhóm dùng chung một bộ đầu vào thô và bốn nhóm đặc trưng
 | Không đưa H thô cùng Hc vào mô hình có intercept | Toán học | Hc = H - hằng số, nên cột Hc là tổ hợp tuyến tính của cột H và cột 1. Ma trận thiết kế mất full rank. |
 | Không tạo lũy thừa trên cột dummy | Toán học | Với d ∈ {0, 1} thì d² = d. Cột mới trùng cột cũ. |
 | Không dùng Total_Study_Hours = H + S cùng H và S; không tạo AI_Study_Ratio | Toán học + dữ liệu | Total là tổ hợp tuyến tính chính xác của H và S. Thay H, S bằng Total thì ép hai biến cùng hệ số, trái với dữ liệu: S là +0.0137 GPA/giờ, còn độ dốc của H đổi dấu theo Use Case (mục 4.4). AI_Study_Ratio không được thử vì EDA không gợi ý giả thuyết cho nó. |
-| Giữ main effect khi thêm tương tác hoặc bậc cao | Khuyến nghị phương pháp | Hierarchical principle (James et al., 2021, §3.3.2); nguyên tắc marginality (Nelder, 1977). Thiếu main effect thì hệ số tương tác phụ thuộc mức tham chiếu được chọn. Đây là khuyến nghị, không phải định lý: Elastic Net vi phạm ở 5 term (`outputs/elastic_net/tables/hierarchy_check.csv`), nên đó là giới hạn khi diễn giải EN3. |
+| Giữ main effect khi thêm tương tác hoặc bậc cao | Khuyến nghị phương pháp | Hierarchical principle (James et al., 2021, §3.3.2); nguyên tắc marginality (Nelder, 1977). Thiếu main effect thì hệ số tương tác phụ thuộc mức tham chiếu được chọn. Elastic Net giữ 5 term tương tác mà bỏ main effect tương ứng (`outputs/elastic_net/tables/hierarchy_check.csv`), nên hệ số EN3 cần đọc thận trọng ở các term này. |
 | Biến thứ bậc (Year, Dependency, Anxiety) mã hóa one-hot, không nhân như số | Kết luận từ dữ liệu | F-test (mô hình điểm số lồng trong one-hot) bác bỏ giả định các mức cách đều: Year F = 81.7 (p = 1.2e-52), Dependency F = 4.30 (p = 3.5e-5), Anxiety F = 3.43 (p = 6.0e-4). Nền lý thuyết: thang đo của Stevens (1946). |
 | Không loại biến chỉ vì tương quan biên thấp | Khuyến nghị phương pháp + dữ liệu | Guyon & Elisseeff (2003): biến vô dụng khi đứng riêng có thể hữu ích khi kết hợp. Trong dữ liệu: Weekly_GenAI_Hours có Pearson -0.019 (T19), nhưng nhóm H × U có partial R² 0.078, lớn nhất trong các nhóm term ở bảng F-test (mục 4.3). |
 | Trừ tâm biến liên tục | Mục đích diễn giải | Trừ tâm không đổi dự đoán hay độ khớp. Nó giảm tương quan giữa H và H² (VIF cặp 7.83 → 2.33, T35) nhưng không đổi đa cộng tuyến của cả mô hình (Iacobucci et al., 2016; Echambadi & Hess, 2007). Lý do dùng: hệ số main effect đọc được là độ dốc tại giờ AI trung bình của train. |
 | Chọn mô hình ít term hơn khi sai số tương đương | Khuyến nghị phương pháp | Quy tắc 1-SE (Hastie et al., 2009, §7.10; James et al., 2021, §6.1.3). |
 
-Phạt L1/L2 thuộc về estimator, không phải Feature Engineering (xem bảng thuật ngữ ở mục 2.3).
+Phạt L1/L2 nằm trong estimator nên không thuộc các nhóm E0 - E3 (xem bảng thuật ngữ ở mục 2.3).
 
 **Nhóm đặc trưng từng mô hình dùng** (kế hoạch trong `docs/requirements/` so với bản cài đặt cuối):
 
@@ -291,7 +291,7 @@ Phạt L1/L2 thuộc về estimator, không phải Feature Engineering (xem bả
 
 Nhóm xây dựng **6 mô hình**, đều thuộc họ hồi quy tuyến tính. Mỗi mô hình kiểm tra một giả thuyết khác nhau về dữ liệu. Mỗi mục dưới đây mở đầu bằng **cơ sở lựa chọn** rút từ EDA chung (mã T-NN, F-NN) và nhóm đặc trưng E0 - E3 mà mô hình dùng (mục 2.5). Tất cả dùng chung split ở mục 2.3. Mô hình được chọn bằng train CV hoặc validation; test chỉ dùng một lần ở cuối.
 
-Mỗi mục "Cơ sở lựa chọn" viết theo 4 bước: Quan sát → Giả thuyết → Phép thử → Kết quả. Mọi lựa chọn số term dùng 5-fold CV trên train và quy tắc 1-SE (Hastie et al., 2009, §7.10; James et al., 2021, §6.1.3): chọn mô hình ít term nhất có CV RMSE không vượt mức thấp nhất cộng 1 SE. Kiểm định F lồng nhau (James et al., 2021, §3.2.2) trên train báo cáo đóng góp có điều kiện của từng nhóm term (script `scripts/nested_ftests.py`, kết quả ở mục 4.3). Với n = 35,000, hiệu ứng rất nhỏ vẫn cho p nhỏ, nên p luôn đọc kèm partial R² và ΔCV RMSE.
+Mỗi mục "Cơ sở lựa chọn" gồm 4 phần: quan sát, giả thuyết, phép thử và kết quả. Mọi lựa chọn số term dùng 5-fold CV trên train và quy tắc 1-SE (Hastie et al., 2009, §7.10; James et al., 2021, §6.1.3): chọn mô hình ít term nhất có CV RMSE không vượt mức thấp nhất cộng 1 SE. Kiểm định F lồng nhau (James et al., 2021, §3.2.2) trên train báo cáo đóng góp có điều kiện của từng nhóm term (script `scripts/nested_ftests.py`, kết quả ở mục 4.3). Với n = 35,000, hiệu ứng rất nhỏ vẫn cho p nhỏ, nên p luôn đọc kèm partial R² và ΔCV RMSE.
 
 | Mô hình | Biến thể đã thử | Cách chọn | Mô hình chọn |
 |---|---|---|---|
@@ -327,10 +327,10 @@ Mỗi mục "Cơ sở lựa chọn" viết theo 4 bước: Quan sát → Giả t
 ### 3.2 Ridge Regression
 
 - **Cơ sở lựa chọn (từ EDA):**
-  - **Quan sát:** 12 biến gốc có VIF lớn nhất 2.77 (T28). Ma trận 54 term (thêm Hc² và 14 tương tác) có VIF lớn nhất 9.57, 7 term trên 5. Có 5 mức dưới 1,000 mẫu, ít nhất là Dependency = 10 với 138 mẫu.
+  - **Quan sát:** 12 biến gốc có VIF lớn nhất 2.77 (T28). Ma trận 54 term (thêm Hc² và 14 tương tác) có VIF lớn nhất 9.57 và 7 term có VIF trên 5. Có 5 mức dưới 1,000 mẫu, ít nhất là Dependency = 10 với 138 mẫu.
   - **Giả thuyết:** phạt L2 giảm độ dao động hệ số ở các term tương quan và mức hiếm, mà RMSE không kém OLS quá 1 SE.
   - **Phép thử:** Ridge và OLS trên cùng 54 term; α chọn theo 1-SE; bootstrap 200 lần trên train để đo SD hệ số.
-  - **Kết quả:** đúng về ổn định, không đúng về sai số. SD giảm ở 53/54 hệ số: 8 term U × K giảm 42 - 48%, Dependency = 10 giảm 71%. RMSE validation kém OLS 0.00101 (SE ghép cặp 0.00015). Ridge được dùng cho diễn giải hệ số (mục 4.4) và app vì hệ số ổn định hơn, không vì dự đoán tốt hơn.
+  - **Kết quả:** đúng về ổn định, không đúng về sai số. SD giảm ở 53/54 hệ số: 8 term U × K giảm 42 - 48%, Dependency = 10 giảm 71%. RMSE validation kém OLS 0.00101 (SE ghép cặp 0.00015). Nhóm dùng Ridge để diễn giải hệ số (mục 4.4) và trong app vì hệ số ổn định hơn; về sai số dự đoán, Ridge không tốt hơn OLS.
 - **Mục tiêu:** giữ thông tin của mọi biến có ý nghĩa, kiểm tra xem phạt L2 có làm hệ số ổn định hơn và giữ hoặc cải thiện khả năng tổng quát hóa so với OLS không.
 - **Feature Engineering:** E0 + E1 + E2 theo kế hoạch: thêm Hc² (E1) và 14 term tương tác Hc × U, Hc × K, U × K (E2) vào 39 term main effect, tổng 54 term. Đây đúng là tập ứng viên EN3 của Elastic Net (dùng lại `ElasticNetFeatures("EN3")`). Pc² (tùy chọn trong E1) không dùng, để cùng tập với Elastic Net; E3 tùy chọn, không thử. Tập đặc trưng này kiểm tra trực tiếp luận điểm "L2 có ích khi có nhiều term tương quan"; kết quả ở mục 4.3.
 
@@ -394,7 +394,7 @@ Mỗi mục "Cơ sở lựa chọn" viết theo 4 bước: Quan sát → Giả t
 - **Cơ sở lựa chọn (từ EDA):**
   - **Quan sát:** mean GPA Change theo 4 nhóm giờ AI là 0.187, 0.205, 0.229, 0.189 (T23, F32). Giờ AI lệch phải, skewness 1.61 (T35). 9.63% train có Post GPA = 4.0 (T18).
   - **Giả thuyết:** độ dốc theo giờ AI đổi tại một số ngưỡng; độ dốc theo Pre GPA đổi ở vùng GPA cao.
-  - **Phép thử:** S0 → S6 trên cùng 5 fold, so sánh ghép cặp. Knot giờ AI đặt ở phân vị 25/50/75% để mỗi đoạn có khoảng 8,750 mẫu (lựa chọn thiết kế, không phải ước lượng điểm gãy). Knot Pre GPA chọn bằng CV trong phân vị 50/75/90%.
+  - **Phép thử:** S0 → S6 trên cùng 5 fold, so sánh ghép cặp. Knot giờ AI đặt ở phân vị 25/50/75% để mỗi đoạn có khoảng 8,750 mẫu (đây là lựa chọn thiết kế; mô hình không ước lượng vị trí điểm gãy). Knot Pre GPA chọn bằng CV trong phân vị 50/75/90%.
   - **Kết quả:** hinge giờ AI có đóng góp nhỏ nhưng ổn định: S0 → S1 giảm 0.0012, S1 → S2 giảm 0.0002, cả hai cải thiện ở 5/5 fold. Hinge Pre GPA (knot 3.52) giảm 0.0021. Phần cải thiện lớn nhất đến từ tương tác: S3 → S4 (giờ AI × Use Case) giảm 0.0074, S5 → S6 (U × K) giảm 0.0034. Hinge cho Tool, Dependency, Anxiety (S5) chỉ giảm 0.0001 (`outputs/piecewise/tables/paired_cv_rmse.csv`).
 - **Mục tiêu:** kiểm tra linear spline có biểu diễn quan hệ linh hoạt hơn đa thức bậc 2 toàn cục, trong khi vẫn tuyến tính theo hệ số hồi quy, hay không.
 - **Feature Engineering:** E0 (one-hot, điền thiếu, knot xác định trên train) + E3 làm trọng tâm: 3 hinge giờ AI tại các phân vị ở T23 (S2), giữ H để học độ dốc đoạn đầu; hinge Pre GPA với knot chọn bằng CV (S3). E2 tùy chọn: H và các hinge × U, giữ main effects (S4). Không dùng E1, để so sánh với Polynomial trên cùng main effects. Hai bước S5 (hinge cho Tool Diversity, Dependency, Anxiety) và S6 (U × K, lấy từ nhóm E2 chung) nằm ngoài kế hoạch ban đầu.
@@ -431,7 +431,7 @@ Mỗi mục "Cơ sở lựa chọn" viết theo 4 bước: Quan sát → Giả t
   - **Quan sát:** Pearson giữa giờ AI và Post GPA là -0.019 (T19), nhưng mean GPA Change theo nhóm giờ tăng rồi giảm (T23, F32). Thêm Hc² vào OLS thăm dò giảm RMSE validation từ 0.15711 xuống 0.15632 (T35, F53). 9.63% train có Post GPA = 4.0 (T18).
   - **Giả thuyết:** quan hệ với các biến liên tục có độ cong; tăng bậc giảm sai số đến khi phương sai lấn át.
   - **Phép thử:** bậc 1 - 6 × OLS/Ridge/Lasso, chọn theo validation; F-test bỏ Hc² khỏi mô hình 54 term.
-  - **Kết quả:** đúng. Hc² có đóng góp có điều kiện: F = 392, partial R² 0.011. Validation RMSE giảm đến bậc 4 (0.15636) rồi tăng ở bậc 5 - 6. Bậc 4 vẫn kém I3 (0.14758) vì không có tương tác với biến phân loại: độ cong không phải nguồn tín hiệu chính.
+  - **Kết quả:** đúng. Hc² có đóng góp có điều kiện: F = 392, partial R² 0.011. Validation RMSE giảm đến bậc 4 (0.15636) rồi tăng ở bậc 5 - 6. Bậc 4 vẫn kém I3 (0.14758), vì mô hình đa thức không có tương tác với biến phân loại.
 - **Mục tiêu:** kiểm tra cơ sở đa thức có cải thiện khả năng biểu diễn quan hệ phi tuyến và giảm sai số so với OLS main effects không.
 - **Feature Engineering:** kế hoạch là E0 + E1 làm trọng tâm: Hc² (ưu tiên vì T35 đã có kết quả validation), Pc² (tùy chọn), Hc³ (mở rộng nếu bậc 2 chưa đủ); giữ Hc, Pc làm main effects; không tạo đa thức trên dummy; không dùng E2, E3 để tách riêng ảnh hưởng của đa thức. **Bản cài đặt rộng hơn kế hoạch:** `PolynomialFeatures` bậc 1 - 6 trên cả 4 biến liên tục (P, S, H, Tool Diversity), gồm cả lũy thừa và tích chéo giữa chúng (ví dụ P × H, H² × S). Ở bậc 4 có 69 term đa thức, cộng 34 cột dummy và `Paid_Subscription` thành 104 đặc trưng. Như vậy mô hình chọn chứa cả tương tác giữa các biến liên tục, không chỉ Hc² và Pc². Đa thức vẫn chỉ áp dụng trên biến liên tục, không trên dummy.
 
@@ -455,7 +455,7 @@ Mỗi mục "Cơ sở lựa chọn" viết theo 4 bước: Quan sát → Giả t
   - **Quan sát:** Pre GPA có Pearson 0.926, các biến AI có tương quan biên gần 0 (T19, T20). One-hot tạo 39 term, riêng Dependency và Anxiety chiếm 18 (46.2%).
   - **Giả thuyết:** một phần đáng kể trong 54 term không có đóng góp có điều kiện; phạt L1 loại được chúng mà CV RMSE không tăng quá 1 SE.
   - **Phép thử:** lưới α × l1_ratio, chọn cấu hình thưa nhất trong 1 SE; đếm số fold chọn mỗi term.
-  - **Kết quả:** đúng. Mô hình chọn giữ 35/54 hệ số, CV RMSE 0.149782, trong ngưỡng 1-SE (0.15052; mức thấp nhất 0.149642, SE 0.00088). 26 term được chọn ở cả 5 fold; 11 term không fold nào chọn, ví dụ Hc × Beginner và các mức Anxiety 4, 5 (`outputs/elastic_net/tables/selection_frequency.csv`). F-test độc lập cho cùng kết luận với Tool_Diversity (p = 0.90) và Major (p = 0.11).
+  - **Kết quả:** đúng. Mô hình chọn (α = 0.001) giữ 35/54 hệ số và nằm trong ngưỡng 1-SE (số liệu ở phần Cách chọn). 26 term được chọn ở cả 5 fold; 11 term không fold nào chọn, ví dụ Hc × Beginner và các mức Anxiety 4, 5 (`outputs/elastic_net/tables/selection_frequency.csv`). F-test độc lập cho cùng kết luận với Tool_Diversity (p = 0.90) và Major (p = 0.11).
 - **Mục tiêu:** kết hợp L1 (đưa hệ số về 0) và L2 (co hệ số, ổn định khi các term tương quan) để kiểm tra có giảm được số term mà vẫn giữ hiệu năng không.
 - **Feature Engineering:** cùng tập ứng viên theo kế hoạch với Ridge: E0 + E1 (EN2 thêm Hc²; Pc² không dùng) + E2 (EN3 thêm đủ 14 term ưu tiên Hc × U, Hc × K, U × K). Main effects luôn nằm trong tập ứng viên; tính phân cấp được kiểm tra sau khi chọn (mục 4.3). E3 tùy chọn, không thử. Việc chọn term do phạt L1 + L2 trong estimator đảm nhận, xét từng cột đã mã hóa, không tự động loại cả nhóm biến.
 
@@ -472,7 +472,7 @@ Mỗi mục "Cơ sở lựa chọn" viết theo 4 bước: Quan sát → Giả t
 - **Cách chọn:**
   - Lưới α ∈ {0.0001, 0.001, 0.01, 0.1, 1, 10} × l1_ratio ∈ {0.1, 0.5, 0.7, 0.9, 0.95, 0.99, 1.0}.
   - 5-fold CV trên train; chọn cấu hình thưa nhất có CV RMSE trong 1 SE của mức tốt nhất (quy tắc 1-SE).
-  - CV tốt nhất là α = 0.0001 (CV RMSE 0.149642, khoảng 51 hệ số khác 0). Mô hình chọn là **α = 0.001** (CV RMSE 0.149782, **35/54 hệ số khác 0**), nằm trong ngưỡng 1-SE (0.15052; SE 0.00088) và thưa hơn. Kết quả chọn không đổi so với quy tắc cũ (α = 0.001).
+  - CV tốt nhất là α = 0.0001 (CV RMSE 0.149642, khoảng 51 hệ số khác 0). Mô hình chọn là **α = 0.001** (CV RMSE 0.149782, **35/54 hệ số khác 0**), nằm trong ngưỡng 1-SE (0.15052; SE 0.00088) và thưa hơn.
 - **Lưu ý:** mô hình chọn có **l1_ratio = 1.0**, tức thực chất là **Lasso thuần (chỉ phạt L1)**, không phải trộn L1 + L2.
 
 ![Heatmap CV RMSE theo alpha và l1_ratio](outputs/elastic_net/figures/05_hyperparameter_heatmap.png)
@@ -625,7 +625,7 @@ Chỉ M03 giải thích được phần lớn biến thiên. Bốn mô hình cò
 
 **Kiểm định F lồng nhau (train, n = 35,000):**
 
-Mô hình đầy đủ là 54 term của Ridge/EN3. Với n = 35,000, p nhỏ xuất hiện cả khi hiệu ứng rất nhỏ, nên đọc p kèm partial R². Số liệu do `scripts/nested_ftests.py` tạo ra.
+Mô hình đầy đủ gồm 54 term của Ridge/EN3. Với n = 35,000, hiệu ứng rất nhỏ vẫn cho p nhỏ, nên cột partial R² cho biết độ lớn thực của từng nhóm term. Số liệu tạo bằng `scripts/nested_ftests.py`.
 
 | Nhóm term | df | F | p | Partial R² |
 |---|---:|---:|---:|---:|
