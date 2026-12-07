@@ -1,0 +1,17 @@
+{
+  "model": "S6",
+  "status": "executed",
+  "n": 7500,
+  "fit_scope": "train",
+  "predictor_terms": 56,
+  "model_sha256": "cc5d36b20717a8259a43bc3720493f2a2cd866f6a7f3d53c0d6bc9430d3920e6",
+  "test_sha256": "17ac893e4fd04acd61680fdfd4645cbc47038da543315b9eb4f11a64d4b6e30b",
+  "mae": 0.11547634225245164,
+  "mse": 0.02101598624884605,
+  "rmse": 0.14496891476742885,
+  "r2": 0.9150453664145641,
+  "clipped": false,
+  "pred_below_0": 0,
+  "pred_above_4": 302,
+  "completed_at_utc": "2026-12-02T17:05:00.200031+00:00"
+}

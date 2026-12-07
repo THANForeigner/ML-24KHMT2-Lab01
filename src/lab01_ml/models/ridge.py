@@ -5,6 +5,8 @@ from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
+from lab01_ml.features.elastic_net_features import ElasticNetFeatures
+
 TARGET = "Post_Semester_GPA"
 NUM = ["Pre_Semester_GPA", "Traditional_Study_Hours", "Weekly_GenAI_Hours", "Tool_Diversity"]
 BIN = ["Paid_Subscription"]
@@ -43,7 +45,30 @@ def _genai_transformer(mode):
     raise ValueError(f"genai_mode khong hop le: {mode!r}")
 
 
+class ScaleNonBinary(BaseEstimator, TransformerMixin):
+    """StandardScaler cho cot khong phai 0/1; cot 0/1 (dummy, Paid, tich dummy) giu nguyen, giong scale_onehot=False."""
+    def fit(self, X, y=None):
+        X = np.asarray(X, dtype=float)
+        self.cont_ = ~np.isin(X, (0.0, 1.0)).all(axis=0)
+        self.scaler_ = StandardScaler().fit(X[:, self.cont_])
+        return self
+    def transform(self, X):
+        X = np.array(X, dtype=float)
+        X[:, self.cont_] = self.scaler_.transform(X[:, self.cont_])
+        return X
+    def get_feature_names_out(self, input_features=None):
+        return np.asarray(input_features, dtype=object)
+
+
 def make_preprocessor(config):
+    if config["fe"] == "E0+E1+E2":
+        # E0 + Hc^2 + 14 tuong tac (Hc x Use Case, Hc x Prompt, Use Case x Prompt): cung tap ung vien voi Elastic Net EN3
+        assert config["drop_first"] and not config["scale_onehot"] and config["genai_mode"] == "raw", \
+            "fe='E0+E1+E2' chi ho tro drop_first=True, scale_onehot=False, genai_mode='raw'"
+        scenario = "full" if config["use_anxiety"] else "no_anxiety"
+        return Pipeline([("fe", ElasticNetFeatures("EN3", scenario)), ("scale", ScaleNonBinary())])
+    if config["fe"] != "E0":
+        raise ValueError(f"fe khong hop le: {config['fe']!r}")
     cat = CAT + ([ANX] if config["use_anxiety"] else [])
     ohe = OneHotEncoder(drop="first" if config["drop_first"] else None,
                         handle_unknown="ignore", sparse_output=False)

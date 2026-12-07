@@ -44,7 +44,7 @@ def render(available):
         with st.container(border=True):
             st.markdown('<span class="card-index">02 / CHỈ SỐ</span>', unsafe_allow_html=True)
             st.dataframe(pd.DataFrame(metrics), hide_index=True)
-            st.caption("MAE, RMSE: càng thấp càng tốt. R²: càng cao càng tốt.")
+            st.caption("MAE, MSE, RMSE: càng thấp càng tốt. R²: càng cao càng tốt.")
         with st.container(border=True):
             st.markdown('<span class="card-index">03 / ĐỘ LỆCH</span>', unsafe_allow_html=True)
             st.subheader("Thực tế so với dự đoán")

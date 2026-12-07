@@ -2,7 +2,7 @@
 
 ## Web showcase GPA (Streamlit)
 
-Từ thư mục gốc, dùng Python 3.13 (môi trường đã kiểm thử):
+Từ thư mục gốc, dùng Python 3.13 hoặc 3.14 (đã kiểm thử cài sạch với 3.14):
 
 ```bash
 python3.13 -m venv .venv
@@ -13,14 +13,15 @@ python -m streamlit run app/app.py
 
 Mở `http://localhost:8501`. Chọn **Thử dự đoán**, chọn thuật toán, sửa một đầu vào
 hoặc bấm **Điền dữ liệu mẫu**. GPA và đường dự đoán cập nhật ngay. Chuyển sang
-**So sánh** để dùng lại hồ sơ vừa nhập và xem MAE, RMSE, R² trên cùng tập validation.
+**So sánh** để dùng lại hồ sơ vừa nhập và xem MAE, MSE, RMSE, R² trên cùng tập validation.
 
 Ứng dụng dùng sáu model đã lưu trong `outputs/`:
 Simple (M01–M05 `raw_ols`, không clipping), Interaction, Piecewise (S6),
 Polynomial, Ridge và Elastic Net. Dropdown hiển thị tiếng Việt nhưng chuyển
 giá trị gốc cho pipeline. Piecewise S6 dùng adapter inference để tải các
-transformer được notebook lưu dưới `__main__`; trường năm học và quy định được
-map về mức số như lúc notebook huấn luyện, không fit lại.
+transformer được notebook lưu dưới `__main__`, không fit lại. Đây là bản S6 one-hot
+(năm học và quy định mã hóa one-hot, 56 term) trong
+`outputs/piecewise/runs/20261127_091846_736d882c/`, khớp `final_model_onehot.json`.
 Simple cho chọn biến đầu vào: M01 dùng giờ AI, M02 dùng giờ tự học, M03 dùng GPA
 trước học kỳ (mặc định), M04 dùng số công cụ và M05 dùng mức phụ thuộc AI.
 Mỗi biến thể là một hồi quy đơn chỉ dùng **một biến**. Các artifact Simple đã fit
@@ -28,16 +29,16 @@ trên train + validation, nên web chỉ dùng chúng để thử profile và so
 một hồ sơ, **không** chấm lại trên validation.
 Ridge dùng estimator đã fit bên trong pipeline lưu sẵn để dự đoán **không clipping**;
 artifact không bị chỉnh sửa hay fit lại. Do đó RMSE validation trên web là của
-bản no-clip (xấp xỉ 0.16076), khác RMSE của bản clip trong `outputs/ridge/metrics.json`
-(xấp xỉ 0.15885). Dự đoán ngoài miền GPA 0–4 được giữ nguyên, không tự điều chỉnh.
+bản no-clip (xấp xỉ 0.16066), khác RMSE của bản clip trong `outputs/ridge/metrics.json`
+(xấp xỉ 0.15877). Dự đoán ngoài miền GPA 0–4 được giữ nguyên, không tự điều chỉnh.
 
 Các model được đọc từ artifact của bản `main` tại `b472b8d`; không cần chạy lại notebook.
 Nếu một file bị thiếu, khôi phục
 file tương ứng từ bản clone. Các cột đầu vào lấy từ train; SHA-256 của train và
 validation được kiểm tra theo `data/metadata.json`. Web không dùng dữ liệu test.
 Riêng Ridge của snapshot này có `refit_on_trval=false`, `n_fit=35000` trong
-`outputs/ridge/metrics.json`. Artifact Ridge dùng sklearn 1.7.2 nên sklearn 1.9.1
-báo cảnh báo khi tải; test showcase đối chiếu GPA mẫu và RMSE validation đã lưu.
+`outputs/ridge/metrics.json`. Artifact Ridge được lưu lại bằng sklearn 1.9.1 sau khi chạy lại
+notebook với Anxiety; test showcase đối chiếu GPA mẫu và RMSE validation đã lưu.
 
 Kiểm thử luồng giao diện: `python -m pytest -q tests/test_showcase.py`.
 
@@ -91,7 +92,7 @@ Model joblib được lưu tại `outputs/polynomial/models/selected_polynomial_
 
 Notebook: `notebooks/sources/rigde_regression/ridge_regression.ipynb`; cột, tiền xử lý và pipeline dùng chung nằm trong `src/lab01_ml/models/ridge.py`. Notebook tự tìm repo root (`pyproject.toml` + `data/train/dataset.csv`), đọc split có sẵn trong `data/` và kiểm tra SHA-256 với `data/metadata.json`. Chạy bằng **Restart Kernel → Run All**.
 
-α được chọn trên `validation` theo quy tắc 1-SE (α ≈ 518), sau đó refit trên train + validation. Đầu ra nằm trong `outputs/ridge/`: `figures/`, `tables/`, `metrics.json` và model `models/ridge_pipeline.joblib` (11 raw features, clip dự đoán ở 4.0). Muốn `joblib.load` model cần import được `lab01_ml.models.ridge` (thêm `src/` vào `sys.path`).
+α được chọn trên `validation` theo quy tắc 1-SE (α ≈ 518); model cuối chỉ fit trên train (`refit_on_trval=false`). Đầu ra nằm trong `outputs/ridge/`: `figures/`, `tables/`, `metrics.json` và model `models/ridge_pipeline.joblib` (12 raw features, có `Anxiety_Level_During_Exams`, clip dự đoán ở 4.0). Muốn `joblib.load` model cần import được `lab01_ml.models.ridge` (thêm `src/` vào `sys.path`).
 
 Notebook chính: [notebooks/kaggle/01_eda.ipynb](notebooks/kaggle/01_eda.ipynb). Yêu cầu được triển khai theo [brief.md](brief.md).
 

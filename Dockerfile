@@ -29,8 +29,7 @@ COPY data/metadata.json ./data/metadata.json
 COPY data/train/dataset.csv ./data/train/dataset.csv
 COPY data/validation/dataset.csv ./data/validation/dataset.csv
 COPY outputs/interaction/models/selected.joblib ./outputs/interaction/models/selected.joblib
-COPY outputs/piecewise/models/s6_train_only.joblib ./outputs/piecewise/models/s6_train_only.joblib
-COPY outputs/piecewise/metrics.json ./outputs/piecewise/metrics.json
+COPY outputs/piecewise/runs/20261127_091846_736d882c/s6_train_only.joblib ./outputs/piecewise/runs/20261127_091846_736d882c/s6_train_only.joblib
 COPY outputs/polynomial/models/selected_polynomial_pipeline.joblib ./outputs/polynomial/models/selected_polynomial_pipeline.joblib
 COPY outputs/ridge/models/ridge_pipeline.joblib ./outputs/ridge/models/ridge_pipeline.joblib
 COPY outputs/ridge/metrics.json ./outputs/ridge/metrics.json

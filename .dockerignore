@@ -33,10 +33,11 @@ outputs/interaction/models/**
 !outputs/interaction/models/selected.joblib
 !outputs/piecewise/
 outputs/piecewise/**
-!outputs/piecewise/models/
-outputs/piecewise/models/**
-!outputs/piecewise/models/s6_train_only.joblib
-!outputs/piecewise/metrics.json
+!outputs/piecewise/runs/
+outputs/piecewise/runs/**
+!outputs/piecewise/runs/20261127_091846_736d882c/
+outputs/piecewise/runs/20261127_091846_736d882c/**
+!outputs/piecewise/runs/20261127_091846_736d882c/s6_train_only.joblib
 !outputs/polynomial/
 outputs/polynomial/**
 !outputs/polynomial/models/

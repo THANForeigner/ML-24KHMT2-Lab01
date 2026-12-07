@@ -21,7 +21,7 @@ def test_six_models_predict_and_validate_with_original_artifacts():
     with pytest.raises(ValueError, match="train.*validation"):
         validation("Simple")
     assert isfinite(predict("Piecewise", sample)[0])
-    assert validation("Piecewise")[0]["RMSE"] == pytest.approx(.14671197266237843, abs=1e-8)
+    assert validation("Piecewise")[0]["RMSE"] == pytest.approx(.14606594599645617, abs=1e-8)
 
 
 def test_ridge_uses_fitted_estimator_without_upper_clip():
@@ -37,7 +37,7 @@ def test_ridge_uses_fitted_estimator_without_upper_clip():
     assert expected_raw > 4
     assert ridge.predict(row)[0] == pytest.approx(expected_raw)
     assert predict("Ridge", row)[0] == pytest.approx(expected_raw)
-    assert validation("Ridge")[0]["RMSE"] == pytest.approx(.16076058372183918, abs=1e-8)
+    assert validation("Ridge")[0]["RMSE"] == pytest.approx(.1504252985716311, abs=1e-8)
 
 
 def test_out_of_range_prediction_is_shown_and_explained(caplog):
@@ -185,7 +185,7 @@ def test_demo_predicts_and_compares_same_profile():
                             default_timeout=45).run()
     assert app.radio
     app.radio[0].set_value("Thử dự đoán").run()
-    for name, expected in [("Interaction", "2.699"), ("Ridge", "2.648"),
+    for name, expected in [("Interaction", "2.699"), ("Ridge", "2.679"),
                            ("Polynomial", "2.562"), ("Elastic Net", "2.685")]:
         app.selectbox(key="model").select(name).run()
         assert not app.exception
@@ -200,5 +200,5 @@ def test_demo_predicts_and_compares_same_profile():
     scores = app.dataframe[0].value.set_index("Thuật toán")
     assert scores.loc["Elastic Net", "GPA"] == pytest.approx(float(changed), abs=.0005)
     metrics = app.dataframe[1].value.set_index("Thuật toán")
-    assert metrics.loc["Ridge", "RMSE"] == pytest.approx(.160761, abs=.00001)
+    assert metrics.loc["Ridge", "RMSE"] == pytest.approx(.150425, abs=.00001)
     assert metrics.loc["Elastic Net", "RMSE"] == pytest.approx(.150078, abs=.00001)

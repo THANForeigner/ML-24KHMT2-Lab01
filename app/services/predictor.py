@@ -6,10 +6,10 @@ import json
 import joblib
 import pandas as pd
 import streamlit as st
-from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score, root_mean_squared_error
 
 from lab01_ml.features.engineering import INPUTS
-from lab01_ml.models.ridge import NUM, BIN, CAT, TARGET
+from lab01_ml.models.ridge import ANX, NUM, BIN, CAT, TARGET
 from services.piecewise_compat import load_piecewise
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,12 +27,12 @@ MODELS = {
                "Hồi quy tuyến tính đơn dùng một biến mỗi lần; chọn M01–M05 (no clipping)."),
     "Interaction": ("interaction/models/selected.joblib", INPUTS,
                     "Biểu diễn tương tác giữa thời lượng dùng AI, mục đích sử dụng và kỹ năng viết prompt."),
-    "Piecewise": ("piecewise/models/s6_train_only.joblib", INPUTS,
-                  "Hồi quy tuyến tính từng đoạn S6 với các điểm gãy học từ train; không cắt dự đoán."),
+    "Piecewise": ("piecewise/runs/20261127_091846_736d882c/s6_train_only.joblib", INPUTS,
+                  "Hồi quy tuyến tính từng đoạn S6 (one-hot năm học, quy định) với các điểm gãy học từ train; không cắt dự đoán."),
     "Polynomial": ("polynomial/models/selected_polynomial_pipeline.joblib", INPUTS,
                    "Dùng đặc trưng đa thức để biểu diễn quan hệ cong giữa đầu vào và GPA."),
-    "Ridge": ("ridge/models/ridge_pipeline.joblib", NUM + BIN + CAT,
-               "Thu nhỏ hệ số bằng phạt L2. Dùng estimator đã fit, không cắt dự đoán ở GPA 4; không dùng mức lo âu khi thi."),
+    "Ridge": ("ridge/models/ridge_pipeline.joblib", NUM + BIN + CAT + [ANX],
+               "Thu nhỏ hệ số bằng phạt L2. Dùng estimator đã fit, không cắt dự đoán ở GPA 4; có dùng mức lo âu khi thi."),
     "Elastic Net": ("elastic_net/models/selected_elastic_net_pipeline.joblib", INPUTS,
                     "Điều chỉnh mức phạt L1/L2 để thu nhỏ hệ số và chọn đặc trưng."),
 }
@@ -75,17 +75,7 @@ def model(name, variant="M03"):
 def predict_with_model(name, pipeline, frame):
     if name == "Simple":
         return pipeline["estimator"].predict(frame[[pipeline["feature"]]])
-    raw = frame.loc[:, MODELS[name][1]]
-    if name == "Piecewise":
-        config = json.loads((ROOT / "outputs/piecewise/metrics.json").read_text())
-        raw = raw.copy()
-        for field, levels in [("Year_of_Study", config["year_levels"]),
-                              ("Institutional_Policy", config["policy_levels"])]:
-            converted = raw[field].map(levels)
-            if converted.isna().any():
-                raise ValueError(f"Piecewise: giá trị {field} không hợp lệ.")
-            raw[field] = converted
-    return pipeline.predict(raw)
+    return pipeline.predict(frame.loc[:, MODELS[name][1]])
 
 
 def predict(name, frame, variant="M03"):
@@ -103,5 +93,6 @@ def validation(name):
             raise ValueError("Ridge chưa xác minh được fit riêng trên train.")
     actual, predicted = rows[TARGET], predict(name, rows)
     scores = {"Thuật toán": name, "MAE": mean_absolute_error(actual, predicted),
+              "MSE": mean_squared_error(actual, predicted),
               "RMSE": root_mean_squared_error(actual, predicted), "R²": r2_score(actual, predicted)}
     return scores, pd.DataFrame({"Thực tế": actual, "Dự đoán": predicted})

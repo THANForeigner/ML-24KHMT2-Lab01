@@ -1,6 +1,6 @@
 {
   "model": "ridge",
-  "alpha": 517.9474679231213,
+  "alpha": 268.26957952797216,
   "alpha_rule": "1se",
   "clip_upper": 4.0,
   "features": [
@@ -14,16 +14,17 @@
     "Primary_Use_Case",
     "Prompt_Engineering_Skill",
     "Institutional_Policy",
-    "Perceived_AI_Dependency"
+    "Perceived_AI_Dependency",
+    "Anxiety_Level_During_Exams"
   ],
   "n_fit": 35000,
-  "rmse_val": 0.1588549968925703,
-  "r2_val": 0.8980156856276329,
-  "rmse_test": 0.15814759594421932,
-  "r2_test": 0.8988973627254468,
-  "run_date": "2026-11-25T22:55:26",
+  "rmse_val": 0.147882308586903,
+  "r2_val": 0.9116179515369903,
+  "rmse_test": 0.14658861177109359,
+  "r2_test": 0.9131364129943453,
+  "run_date": "2026-12-03T15:23:42",
   "config": {
-    "use_anxiety": false,
+    "use_anxiety": true,
     "drop_first": true,
     "scale_onehot": false,
     "genai_mode": "raw",
@@ -82,6 +83,7 @@
     "alpha_rule": "1se",
     "clip_upper": 4.0,
     "refit_on_trval": false,
+    "fe": "E0+E1+E2",
     "n_boot_train": 200,
     "n_boot_val": 500,
     "expected_n_rows": [

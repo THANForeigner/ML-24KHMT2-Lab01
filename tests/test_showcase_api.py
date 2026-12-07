@@ -30,7 +30,7 @@ def test_bootstrap_exposes_six_models_and_twelve_editable_inputs(client):
 
 
 @pytest.mark.parametrize("model,expected", [
-    ("Interaction", 2.699), ("Ridge", 2.648),
+    ("Interaction", 2.699), ("Ridge", 2.679),
     ("Polynomial", 2.562), ("Elastic Net", 2.685),
 ])
 def test_predict_uses_real_models_and_returns_consistent_curve(client, profile, model, expected):
@@ -119,7 +119,7 @@ def test_comparison_predicts_all_six_from_one_submitted_profile(client, profile)
         "Simple", "Interaction", "Piecewise", "Polynomial", "Ridge", "Elastic Net",
     ]
     assert [row["gpa"] for row in result["rows"]] == pytest.approx([
-        2.650811, 2.698924, 2.644931, 2.562398, 2.647915, 2.684647,
+        2.650811, 2.698924, 2.655914, 2.562398, 2.679466, 2.684647,
     ], abs=.000001)
 
 
@@ -146,8 +146,8 @@ def test_validation_scores_exclude_simple_and_use_all_rows(client):
     assert rows["Simple"]["eligible"] is False
     assert rows["Simple"]["rmse"] is None
     assert "train + validation" in rows["Simple"]["reason"]
-    assert rows["Piecewise"]["rmse"] == pytest.approx(.14671197266237843)
-    assert rows["Ridge"]["rmse"] == pytest.approx(.16076058372183918)
+    assert rows["Piecewise"]["rmse"] == pytest.approx(.14606594599645617)
+    assert rows["Ridge"]["rmse"] == pytest.approx(.1504252985716311)
     assert rows["Interaction"]["r2"] == pytest.approx(.9082336734725989)
 
 

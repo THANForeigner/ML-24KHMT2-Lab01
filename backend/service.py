@@ -11,7 +11,7 @@ import pandas as pd
 
 from lab01_ml.models.piecewise_compat import load_piecewise
 from lab01_ml.features.engineering import INPUTS
-from lab01_ml.models.ridge import NUM, BIN, CAT, TARGET
+from lab01_ml.models.ridge import ANX, NUM, BIN, CAT, TARGET
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +23,7 @@ SIMPLE_FEATURES = dict(zip(
 PATHS = {
     "Simple": "simple/runs/20261125_105509_d606e49/models/M03_raw_ols.joblib",
     "Interaction": "interaction/models/selected.joblib",
-    "Piecewise": "piecewise/models/s6_train_only.joblib",
+    "Piecewise": "piecewise/runs/20261127_091846_736d882c/s6_train_only.joblib",
     "Polynomial": "polynomial/models/selected_polynomial_pipeline.joblib",
     "Ridge": "ridge/models/ridge_pipeline.joblib",
     "Elastic Net": "elastic_net/models/selected_elastic_net_pipeline.joblib",
@@ -63,7 +63,7 @@ def validation_rows():
 def fields_for(name, variant):
     if name == "Simple":
         return [SIMPLE_FEATURES[variant]]
-    return NUM + BIN + CAT if name == "Ridge" else INPUTS
+    return NUM + BIN + CAT + [ANX] if name == "Ridge" else INPUTS
 
 
 @lru_cache
@@ -103,15 +103,7 @@ def infer(name, variant, rows):
     if name == "Simple":
         values = model["estimator"].predict(rows[[SIMPLE_FEATURES[variant]]])
     else:
-        frame = rows.loc[:, fields_for(name, variant)].copy()
-        if name == "Piecewise":
-            config = json.loads((ROOT / "outputs/piecewise/metrics.json").read_text())
-            for field, levels in [("Year_of_Study", config["year_levels"]),
-                                  ("Institutional_Policy", config["policy_levels"])]:
-                frame[field] = frame[field].map(levels)
-                if frame[field].isna().any():
-                    raise ValueError(f"Không nhận dạng {field}.")
-        values = model.predict(frame)
+        values = model.predict(rows.loc[:, fields_for(name, variant)])
     if not np.isfinite(values).all():
         raise ValueError("Mô hình trả về kết quả không hữu hạn.")
     return values
