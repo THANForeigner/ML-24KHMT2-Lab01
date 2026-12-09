@@ -34,6 +34,7 @@
   - 4.2 Kết quả trên test (n = 7,500)
   - 4.3 So sánh trong từng mô hình
   - 4.4 Diễn giải hệ số
+  - 4.5 Chẩn đoán phần dư
 - 5. Kết luận
 - 6. Ứng dụng
   - 6.1 Tính năng chính
@@ -49,7 +50,16 @@
 
 **Bài toán:** Dự đoán `Post_Semester_GPA` (GPA cuối học kỳ, thang 0 - 4) của sinh viên từ 12 biến gốc về học tập, cách sử dụng Generative AI, bối cảnh chính sách và tâm lý người học. Target là số liên tục, nên đây là bài toán hồi quy có giám sát.
 
-**Động lực:** Sinh viên dùng GenAI ngày càng nhiều. Nhóm muốn biết thói quen dùng AI (số giờ, mục đích, kỹ năng viết prompt) có giúp dự đoán GPA cuối kỳ tốt hơn không, khi đã biết các yếu tố học tập quen thuộc như GPA đầu kỳ và thời gian tự học.
+**Động lực:** Sinh viên dùng GenAI ngày càng nhiều.
+Nhóm muốn biết thói quen dùng AI có liên quan thế nào đến GPA cuối kỳ, khi đã biết các yếu tố học tập quen thuộc.
+
+**Mục tiêu dự đoán chung:** dự đoán `Post_Semester_GPA` trên thang [0, 4] càng chính xác càng tốt.
+Cả 6 mô hình giải cùng bài toán này và được đánh giá bằng cùng hai chỉ số, RMSE và R², trên cùng tập kiểm thử.
+
+**Câu hỏi nghiên cứu:**
+
+- RQ1: các đặc trưng dùng GenAI đóng góp thêm bao nhiêu năng lực dự đoán so với nền tảng học tập truyền thống (`Pre_Semester_GPA`, `Traditional_Study_Hours`)?
+- RQ2: quan hệ giữa `Weekly_GenAI_Hours` và GPA là tuyến tính đồng nhất, phi tuyến, hay phụ thuộc vào mục đích sử dụng (`Primary_Use_Case`) và kỹ năng viết prompt (`Prompt_Engineering_Skill`)?
 
 **Đầu vào:** 12 biến, chia 4 nhóm. Người dùng chỉ nhập 12 biến này; các đặc trưng thêm (bình phương, tương tác, ...) do mô hình tự tạo.
 
@@ -289,9 +299,13 @@ Phạt L1/L2 nằm trong estimator nên không thuộc các nhóm E0 - E3 (xem b
 
 ## 3. Thiết kế mô hình
 
-Nhóm xây dựng **6 mô hình**, đều thuộc họ hồi quy tuyến tính. Mỗi mô hình kiểm tra một giả thuyết khác nhau về dữ liệu. Mỗi mục dưới đây mở đầu bằng **cơ sở lựa chọn** rút từ EDA chung (mã T-NN, F-NN) và nhóm đặc trưng E0 - E3 mà mô hình dùng (mục 2.5). Tất cả dùng chung split ở mục 2.3. Mô hình được chọn bằng train CV hoặc validation; test chỉ dùng một lần ở cuối.
+Sáu mô hình cùng giải một bài toán: giảm sai số dự đoán `Post_Semester_GPA` (mục 1).
+Chúng khác nhau ở giả thuyết về dạng hàm số: đơn biến (Simple), có phạt L2 (Ridge), có tương tác (Interaction), từng đoạn (Piecewise), đa thức (Polynomial) và chọn biến thưa (Elastic Net).
+Cả sáu đều tuyến tính theo hệ số hồi quy.
+Mỗi mục dưới đây mở đầu bằng cơ sở lựa chọn rút từ EDA chung (mã T-NN, F-NN) và nhóm đặc trưng E0 - E3 mà mô hình dùng (mục 2.5). Tất cả dùng chung split ở mục 2.3. Mô hình được chọn bằng train CV hoặc validation; test chỉ dùng một lần ở cuối.
 
 Mỗi mục "Cơ sở lựa chọn" gồm 4 phần: quan sát, giả thuyết, phép thử và kết quả. Mọi lựa chọn số term dùng 5-fold CV trên train và quy tắc 1-SE (Hastie et al., 2009, §7.10; James et al., 2021, §6.1.3): chọn mô hình ít term nhất có CV RMSE không vượt mức thấp nhất cộng 1 SE. Kiểm định F lồng nhau (James et al., 2021, §3.2.2) trên train báo cáo đóng góp có điều kiện của từng nhóm term (script `scripts/nested_ftests.py`, kết quả ở mục 4.3). Với n = 35,000, hiệu ứng rất nhỏ vẫn cho p nhỏ, nên p luôn đọc kèm partial R² và ΔCV RMSE.
+Chênh lệch RMSE 0.0001 điểm GPA chỉ bằng 0.0025% thang [0, 4] và nhỏ hơn nhiều so với SE qua 5 fold (khoảng 0.0009), nên không đủ để xếp hạng hai mô hình.
 
 | Mô hình | Biến thể đã thử | Cách chọn | Mô hình chọn |
 |---|---|---|---|
@@ -689,6 +703,38 @@ Các hệ số dưới đây lấy trực tiếp từ bảng hệ số của mô
 H² có hệ số -0.023: đường GPA dự đoán theo giờ AI hơi cong xuống ở mức giờ cao. Hình what-if bên dưới cho thấy cùng xu hướng. Đường Direct Answer giảm mạnh khi giờ AI tăng; các Use Case khác gần phẳng. Trục x của hình kéo tới 40 giờ/tuần, nên đây là kịch bản giả định ở một hồ sơ cố định.
 
 ![What-if Elastic Net](outputs/elastic_net/figures/12_what_if_response_curves.png)
+
+### 4.5 Chẩn đoán phần dư
+
+RMSE thấp chưa cho biết mô hình sai ở đâu, và với đủ biến thể thì một mô hình luôn fit tốt được dữ liệu đã thấy.
+Nhóm kiểm tra phần dư của Ridge (mô hình dùng để diễn giải ở mục 4.4, có clip) trên validation, không dùng test.
+Số liệu và hình tạo bằng `scripts/residual_diagnostics.py`; RMSE tính lại đúng 0.14788.
+
+![Phần dư của Ridge trên validation](reports/figures/F60_ridge_residual_diagnostics.png)
+
+- Phân phối phần dư: trung bình +0.005, SD 0.148, skewness -0.06, excess kurtosis 0.14.
+  Q-Q plot bám sát đường chuẩn; 95.5% phần dư nằm trong ±0.3 điểm GPA.
+- Không lệch có hệ thống theo nhóm: độ lệch trung bình theo Use Case nằm trong ±0.014, theo Prompt Skill trong ±0.010, theo phần tư giờ AI trong ±0.020.
+- Phương sai gần không đổi: ở vùng dự đoán dưới 3.8 (chưa chạm trần), RMSE từng khoảng chỉ dao động từ 0.155 đến 0.162.
+  Hồi quy bình phương phần dư theo giá trị dự đoán có R² = 0.005.
+- Giới hạn ở trần 4.0: 713 sinh viên validation (9.5%) có GPA đúng bằng 4.0 và bị dự đoán thấp hơn trung bình 0.068.
+  Phần dư dương bị chặn bởi đường "4 - dự đoán" (đường chéo ở góc phải hình trái), nên ở vùng dự đoán 3.5 - 3.8 phần dư lệch dương (+0.027).
+  Mô hình tuyến tính không biểu diễn trần, và clip chỉ đưa dự đoán về miền hợp lệ.
+
+| Nhóm | n | Độ lệch TB | RMSE |
+|---|---:|---:|---:|
+| Copywriting | 1,761 | +0.0045 | 0.1411 |
+| Debugging | 1,869 | +0.0142 | 0.1484 |
+| **Direct Answer** | 942 | +0.0058 | **0.1651** |
+| Ideation | 1,640 | +0.0013 | 0.1488 |
+| Summarizing | 1,288 | -0.0035 | 0.1416 |
+| GPA thực tế < 4.0 | 6,787 | -0.0016 | 0.1510 |
+| GPA thực tế = 4.0 | 713 | +0.0682 | 0.1140 |
+
+Direct Answer là nhóm có sai số lớn nhất (0.165 so với 0.141 - 0.149 ở bốn nhóm còn lại), và cũng là nhóm có độ dốc giờ AI âm ở mục 4.4.
+Báo cáo chưa tìm nguyên nhân, nên hệ số của nhóm này đáng tin kém hơn các nhóm còn lại.
+Phần dư chỉ kiểm tra giả định tuyến tính và phương sai của mô hình.
+Nó không chứng minh hiệu ứng có thật ngoài bộ dữ liệu synthetic này.
 
 ---
 
