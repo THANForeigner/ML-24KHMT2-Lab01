@@ -1,0 +1,26 @@
+Interaction_Pair,CV_RMSE_5fold,Delta_RMSE,Delta_R2,ANOVA_p_value
+Weekly_GenAI_Hours × Primary_Use_Case,0.153792,0.006303,0.008088,0.000000
+Primary_Use_Case × Prompt_Engineering_Skill,0.156899,0.003196,0.004136,0.000000
+Weekly_GenAI_Hours × Perceived_AI_Dependency,0.159566,0.000529,0.000690,0.000000
+Traditional_Study_Hours × Primary_Use_Case,0.159849,0.000246,0.000320,0.000000
+Pre_Semester_GPA × Prompt_Engineering_Skill,0.160012,0.000083,0.000109,0.000000
+Pre_Semester_GPA × Primary_Use_Case,0.160012,0.000083,0.000108,0.000000
+Weekly_GenAI_Hours × Anxiety_Level_During_Exams,0.160014,0.000081,0.000106,0.000000
+Pre_Semester_GPA × Year_of_Study,0.160035,0.000059,0.000078,0.000000
+Weekly_GenAI_Hours × Major_Category,0.160074,0.000021,0.000027,0.001167
+Traditional_Study_Hours × Prompt_Engineering_Skill,0.160075,0.000020,0.000026,0.003078
+Weekly_GenAI_Hours × Prompt_Engineering_Skill,0.160082,0.000013,0.000017,0.000139
+Pre_Semester_GPA × Perceived_AI_Dependency,0.160087,0.000008,0.000011,0.005397
+Weekly_GenAI_Hours × Paid_Subscription,0.160088,0.000007,0.000010,0.016443
+Pre_Semester_GPA × Tool_Diversity,0.160091,0.000004,0.000005,0.016206
+Traditional_Study_Hours × Year_of_Study,0.160093,0.000002,0.000002,0.202024
+Traditional_Study_Hours × Major_Category,0.160094,0.000001,0.000002,0.121654
+Traditional_Study_Hours × Paid_Subscription,0.160094,0.000001,0.000001,0.289931
+Pre_Semester_GPA × Major_Category,0.160094,0.000001,0.000000,0.046707
+Weekly_GenAI_Hours × Tool_Diversity,0.160098,-0.000003,-0.000003,0.008134
+Traditional_Study_Hours × Tool_Diversity,0.160100,-0.000005,-0.000007,0.183614
+Pre_Semester_GPA × Paid_Subscription,0.160101,-0.000006,-0.000008,0.621272
+Pre_Semester_GPA × Anxiety_Level_During_Exams,0.160124,-0.000029,-0.000038,0.889407
+Weekly_GenAI_Hours × Year_of_Study,0.160139,-0.000045,-0.000058,0.581247
+Traditional_Study_Hours × Anxiety_Level_During_Exams,0.160143,-0.000048,-0.000063,0.550118
+Traditional_Study_Hours × Perceived_AI_Dependency,0.160162,-0.000068,-0.000090,0.096953
