@@ -7,6 +7,7 @@
 \item \textbf{Tính chất:} dữ liệu synthetic (nhân tạo), giấy phép CC0-1.0, phiên bản 1.
 \item \textbf{Kích thước:} 50,000 dòng × 16 cột.
 \item \textbf{Target:} \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA}.
+\item \textbf{Nghiên cứu khác trên cùng dataset:} Amanda \& Hendrastuty (2026) và Amponsah et al. (2026) cũng loại \texttt{Skill\_\allowbreak{}Retention\_\allowbreak{}Score} và \texttt{Burnout\_\allowbreak{}Risk\_\allowbreak{}Level} vì hai biến này đo sau học kỳ. Amponsah et al. (2026) coi dữ liệu là synthetic và không diễn giải nhân quả.
 \end{itemize}
 
 \Needspace{8\baselineskip}
@@ -110,9 +111,9 @@ Vì vậy dữ liệu không cần làm sạch thêm.
 \end{xltabular}
 }
 
-Ma trận đánh giá thời điểm có sẵn của biến (\protect\hyperlink{T40}{T40}) còn ghi nhận rằng thời điểm đo của nhóm D chưa được xác minh. Riêng \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} có rủi ro rò rỉ cao, vì mức lo âu khi thi chưa tồn tại nếu dự đoán trước kỳ thi. Vì lý do này, một số mô hình làm thêm bản bỏ biến Anxiety hoặc bỏ cả nhóm D (ablation) để so sánh.
+EDA còn ghi nhận rằng thời điểm đo của nhóm D chưa được xác minh. Riêng \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} có rủi ro rò rỉ cao, vì mức lo âu khi thi chưa tồn tại nếu dự đoán trước kỳ thi. Vì lý do này, một số mô hình làm thêm bản bỏ biến Anxiety hoặc bỏ cả nhóm D (ablation) để so sánh.
 
-\textbf{Chia tập:} dữ liệu chia 70/15/15 thành \textbf{35,000 train / 7,500 validation / 7,500 test}, seed 42. Cả 6 mô hình dùng chung một split, phân tầng theo 10 khoảng phân vị của \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} để phân phối GPA giữa ba tập tương đương nhau (\texttt{data/\allowbreak{}metadata.json}). Test chỉ dùng một lần sau khi đã chốt mô hình.
+\textbf{Chia tập:} dữ liệu chia 70/15/15 thành \textbf{35,000 train / 7,500 validation / 7,500 test}, seed 42. Cả 6 mô hình dùng chung một split, phân tầng theo 10 khoảng phân vị của \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} để phân phối GPA giữa ba tập tương đương nhau. Test chỉ dùng một lần sau khi đã chốt mô hình.
 
 \begin{figure}[H]
 \centering
@@ -125,7 +126,7 @@ Ma trận đánh giá thời điểm có sẵn của biến (\protect\hyperlink{
 \begin{itemize}
 \item \textbf{Biến định danh:} One-Hot Encoding, bỏ mức đầu làm mức tham chiếu.
 \item \textbf{Biến số:} chuẩn hóa \texttt{StandardScaler} với các mô hình có phạt hệ số (Ridge, Polynomial, Elastic Net); chỉ trừ tâm hoặc giữ đơn vị gốc với các mô hình OLS để dễ đọc hệ số.
-\item \textbf{Biến thứ bậc:} tùy mô hình, mã hóa one-hot hoặc dùng như điểm số. Mỗi mô hình ghi rõ cách làm ở mục 3.
+\item \textbf{Biến thứ bậc (Year, Dependency, Anxiety):} mã hóa one-hot, trừ Simple M05 (giữ như số) và Dependency, Anxiety của Piecewise (dùng như điểm số, mục 3.4).
 \end{itemize}
 
 \Needspace{8\baselineskip}
@@ -151,17 +152,21 @@ Rò rỉ thông tin (leakage) & Mô hình dùng thông tin mà lúc dự đoán 
 Ablation & Thí nghiệm bỏ bớt một biến hoặc một nhóm biến để xem kết quả thay đổi bao nhiêu. \\ \midrule[0.3pt]
 5-fold CV & Chia train thành 5 phần, lần lượt giữ 1 phần để đánh giá và fit trên 4 phần còn lại. \\ \midrule[0.3pt]
 Bootstrap, SE ghép cặp & Lấy mẫu lại có hoàn lại nhiều lần. SE là độ lệch chuẩn của kết quả qua các lần lấy mẫu. SE ghép cặp là SE của chênh lệch giữa hai mô hình, tính trên cùng các lần lấy mẫu. \\ \midrule[0.3pt]
-Quy tắc 1-SE & Chọn α lớn nhất (co hệ số mạnh nhất) mà RMSE không tệ hơn mức tốt nhất quá 1 SE. \\ \midrule[0.3pt]
+Phạt L1/L2 & Số hạng phạt nằm trong hàm mục tiêu của estimator (Ridge, Lasso, Elastic Net), không tạo cột đặc trưng mới. \\ \midrule[0.3pt]
+Quy tắc 1-SE & SE của RMSE qua 5 fold là độ lệch chuẩn chia căn 5. Trong các cấu hình có RMSE không vượt mức tốt nhất cộng 1 SE, chọn cấu hình đơn giản nhất (ít term nhất hoặc phạt mạnh nhất). Nguồn: Hastie et al. (2009, §7.10), James et al. (2021, §6.1.3). \\ \midrule[0.3pt]
+Kiểm định F lồng nhau & So sánh hai mô hình, trong đó mô hình lớn có thêm một nhóm term; p cho biết nhóm term có giảm sai số hay không (James et al., 2021, §3.2.2). \\ \midrule[0.3pt]
+Partial R², đóng góp có điều kiện & Tỉ lệ sai số bình phương còn lại mà một nhóm term giải thích thêm khi các term khác đã có trong mô hình. Partial R² đo độ lớn của đóng góp, còn p chỉ cho biết đóng góp có khác 0 hay không. \\ \midrule[0.3pt]
+CV ghép cặp & So sánh hai mô hình trên cùng 5 fold, tính chênh lệch RMSE theo từng fold. \\ \midrule[0.3pt]
 Tính phân cấp (hierarchy) & Khi có term tương tác, ví dụ H × U, thì vẫn giữ các main effect H và U trong mô hình. \\ \midrule[0.3pt]
 Mean baseline & Mô hình luôn đoán bằng GPA trung bình của train. \\* \midrule[0.3pt]
-OLS thăm dò & Các mô hình OLS chạy thử trong EDA (\protect\hyperlink{T29}{T29}, \protect\hyperlink{T35}{T35}), không phải mô hình cuối. \\
+OLS thăm dò & Các mô hình OLS chạy thử trong EDA, không phải mô hình cuối. \\
 \bottomrule
 \end{xltabular}
 }
 
 \subsection{Trực quan hóa}
 
-\textbf{Phân phối các biến số:} \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} lệch phải rõ (skewness 1.61): đa số sinh viên dùng dưới 12 giờ/tuần (Q3 = 11.69), nhưng có đuôi dài tới 40 giờ. Các biến còn lại gần đối xứng.
+\textbf{Phân phối các biến số:} \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} lệch phải rõ (skewness 1.61): đa số sinh viên dùng dưới 12 giờ/tuần (Q3 = 11.73), nhưng có đuôi dài tới 40 giờ. Các biến còn lại gần đối xứng.
 
 \begin{figure}[H]
 \centering
@@ -198,7 +203,7 @@ OLS thăm dò & Các mô hình OLS chạy thử trong EDA (\protect\hyperlink{T2
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.78\linewidth,height=0.36\textheight,keepaspectratio]{../reports/figures/F24_ai_hours_vs_gpa_linear_and_binned_trend.png}
-\caption{GenAI Hours vs GPA}
+\caption{Giờ AI vs GPA}
 \end{figure}
 
 \Needspace{4\baselineskip}
@@ -237,11 +242,32 @@ OLS thăm dò & Các mô hình OLS chạy thử trong EDA (\protect\hyperlink{T2
 \caption{VIF}
 \end{figure}
 
+\textbf{Sàng lọc tương tác:} nhóm thử 25 cặp tương tác bậc hai để có căn cứ chọn term ở mục 3. Mỗi cặp được thêm riêng vào OLS 12 biến gốc (5-fold CV RMSE trên train khoảng 0.1601) và đo bằng mức giảm CV RMSE (ΔRMSE).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Trực quan hóa}
+\begin{tabular}{l r r r}
+\toprule
+\textbf{Cặp tương tác} & \textbf{CV RMSE} & \textbf{ΔRMSE} & \textbf{p-value} \\
+\midrule
+Giờ AI × Use Case & 0.15379 & 0.00630 & < 0.001 \\
+Use Case × Prompt Skill & 0.15690 & 0.00320 & < 0.001 \\
+Giờ AI × Dependency & 0.15957 & 0.00053 & < 0.001 \\
+Giờ tự học × Use Case & 0.15985 & 0.00025 & < 0.001 \\
+Pre GPA × Prompt Skill & 0.16001 & 0.00008 & < 0.001 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Chỉ hai cặp giảm RMSE rõ: giờ AI × Use Case (0.0063) và Use Case × Prompt Skill (0.0032). Cặp thứ ba giảm 0.0005, các cặp còn lại dưới 0.00025. Với n = 35,000, gần như mọi p-value đều nhỏ hơn 0.001, nên căn cứ chọn tương tác là ΔRMSE.
+
 \subsection{Nhóm Feature Engineering dùng chung}
 
 Cả nhóm dùng chung một bộ đầu vào thô và bốn nhóm đặc trưng dẫn xuất E0 - E3. Mỗi mô hình chọn tổ hợp nhóm phù hợp với giả thuyết của mình (mục 3). Các đặc trưng E0 - E3 do pipeline tự tạo và fit trên train (hoặc trong từng fold CV); người dùng app chỉ nhập 12 biến gốc.
 
-\textbf{Đầu vào thô dùng chung:} 12 biến thuộc nhóm A + B + C + D (mục 1). Nhóm D là nhóm ablation: \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} có rủi ro rò rỉ cao về thời điểm đo (\protect\hyperlink{T40}{T40}), nên các mô hình làm thêm bản bỏ Anxiety (hoặc bỏ cả nhóm D) cho trường hợp biến này chưa có lúc dự đoán.
+\textbf{Đầu vào thô dùng chung:} 12 biến thuộc nhóm A + B + C + D (mục 1). Nhóm D là nhóm ablation: \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} có rủi ro rò rỉ cao về thời điểm đo, nên các mô hình làm thêm bản bỏ Anxiety (hoặc bỏ cả nhóm D) cho trường hợp biến này chưa có lúc dự đoán.
 
 \Needspace{4\baselineskip}
 \textbf{Ký hiệu:}
@@ -264,22 +290,56 @@ Cả nhóm dùng chung một bộ đầu vào thô và bốn nhóm đặc trưng
 \textbf{Nhóm} & \textbf{Đặc trưng} & \textbf{Số term thêm} & \textbf{Cơ sở từ EDA} \\
 \midrule
 \endhead
-\textbf{E0 - Tiền xử lý chung} & Chọn cột; One-Hot Encoding bỏ mức tham chiếu; trừ tâm biến liên tục; \texttt{StandardScaler} với mô hình có phạt hệ số; điền thiếu nếu cần. Fit trên train/CV. & 0 (12 biến gốc thành 39 term) & Ma trận thiết kế full rank 40/40, VIF lớn nhất 2.77 (\protect\hyperlink{T28}{T28}); khuyến nghị mã hóa, chuẩn hóa (\protect\hyperlink{T36}{T36}, \protect\hyperlink{T37}{T37}, \protect\hyperlink{T45}{T45}) \\* \midrule[0.3pt]
-\textbf{E1 - Polynomial} & Hc² (ưu tiên); Pc² (tùy chọn, cho hiệu ứng trần); Hc³ (mở rộng nếu bậc 2 chưa đủ) & 1 - 3 & Mean GPA Change theo 4 nhóm giờ AI tăng rồi giảm (\protect\hyperlink{T23}{T23}, \protect\hyperlink{F32}{F32}); thêm Hc² giảm RMSE validation của OLS thăm dò từ 0.15711 xuống 0.15632 (\protect\hyperlink{T35}{T35}); 9.63\% train có Post GPA = 4.0 (\protect\hyperlink{T18}{T18}) \\ \midrule[0.3pt]
-\textbf{E2 - Interaction} & Ưu tiên: Hc × K (2), Hc × U (4), U × K (8), tổng 14 term. Mở rộng: Hc × Pc, Hc × Sc (2 term) & 14 - 16 & GPA trung bình khác nhau theo Use Case, Prompt Skill (\protect\hyperlink{T21}{T21}, \protect\hyperlink{T22}{T22}) và theo tổ hợp của hai biến (\protect\hyperlink{F36}{F36}); xu hướng theo giờ AI khác nhau giữa các nhóm (\protect\hyperlink{F33}{F33} - \protect\hyperlink{F38}{F38}, \protect\hyperlink{T25}{T25}, \protect\hyperlink{T26}{T26}); EDA đề xuất Hc × K (\protect\hyperlink{T33}{T33}) \\* \midrule[0.3pt]
-\textbf{E3 - Piecewise / Spline} & Hinge max(0, H - k) với knot ứng viên k = 2.39, 5.8, 11.692 giờ (phân vị 25/50/75\% của train); mở rộng max(0, P - kP) với kP chọn bằng CV & 3 (+1) & 4 nhóm giờ AI cân bằng số mẫu, mean GPA Change khác nhau giữa các nhóm (\protect\hyperlink{T23}{T23}); H lệch phải, skewness 1.61 (\protect\hyperlink{T35}{T35}) \\
+\textbf{E0 - Tiền xử lý chung} & Chọn cột; One-Hot Encoding bỏ mức tham chiếu; trừ tâm biến liên tục; \texttt{StandardScaler} với mô hình có phạt hệ số. Fit trên train/CV. & 0 (12 biến gốc thành 39 term) & Ma trận thiết kế full rank 40/40, VIF lớn nhất 2.77 \\* \midrule[0.3pt]
+\textbf{E1 - Polynomial} & Hc², Pc², Hc³ & 1 - 3 & Mean GPA Change theo 4 nhóm giờ AI tăng rồi giảm; thêm Hc² giảm RMSE validation của OLS thăm dò từ 0.15711 xuống 0.15632; 9.63\% train có Post GPA = 4.0 \\ \midrule[0.3pt]
+\textbf{E2 - Interaction} & Hc × K (2), Hc × U (4), U × K (8), tổng 14 term; thêm Hc × Pc, Hc × Sc (2 term) & 14 - 16 & GPA trung bình khác nhau theo Use Case, Prompt Skill và theo tổ hợp của hai biến; xu hướng theo giờ AI khác nhau giữa các nhóm; bảng sàng lọc ở mục 2.4 \\* \midrule[0.3pt]
+\textbf{E3 - Piecewise / Spline} & Hinge max(0, H - k) với knot k = 2.39, 5.78, 11.73 giờ (phân vị 25/50/75\% của train); hinge max(0, P - kP) với kP chọn bằng CV & 3 (+1) & 4 nhóm giờ AI cân bằng số mẫu, mean GPA Change khác nhau giữa các nhóm; H lệch phải, skewness 1.61 \\
 \bottomrule
 \end{xltabular}
 }
 
-\Needspace{4\baselineskip}
-\textbf{Nguyên tắc chung khi tạo đặc trưng:}
+\Needspace{8\baselineskip}
+{\small
+\begin{xltabular}{\linewidth}{>{\hsize=1.00\hsize\raggedright\arraybackslash}X >{\hsize=1.00\hsize\raggedright\arraybackslash}X}
+\caption{Quy ước tạo đặc trưng}\\
+\toprule
+\textbf{Quy ước} & \textbf{Căn cứ} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Quy ước} & \textbf{Căn cứ} \\
+\midrule
+\endhead
+Không đưa H thô cùng Hc vào mô hình có intercept & Hc = H - hằng số, nên cột Hc là tổ hợp tuyến tính của cột H và cột 1; ma trận thiết kế mất full rank. \\* \midrule[0.3pt]
+Không tạo lũy thừa trên cột dummy & Với d $\in$ \{0, 1\} thì d² = d, cột mới trùng cột cũ. \\ \midrule[0.3pt]
+Không dùng Total\_\allowbreak{}Study\_\allowbreak{}Hours = H + S cùng H và S; không tạo AI\_\allowbreak{}Study\_\allowbreak{}Ratio & Total là tổ hợp tuyến tính chính xác của H và S. Thay H, S bằng Total thì ép hai biến cùng hệ số, trái với dữ liệu: S là +0.0137 GPA/giờ, còn độ dốc của H đổi dấu theo Use Case (mục 4.4). AI\_\allowbreak{}Study\_\allowbreak{}Ratio không được thử vì EDA không gợi ý giả thuyết cho nó. \\ \midrule[0.3pt]
+Giữ main effect khi thêm tương tác hoặc bậc cao & Tính phân cấp (James et al., 2021, §3.3.2): thiếu main effect thì hệ số tương tác phụ thuộc mức tham chiếu được chọn. Elastic Net giữ 5 term tương tác mà bỏ main effect tương ứng, nên hệ số EN3 cần đọc thận trọng ở các term này. \\ \midrule[0.3pt]
+Biến thứ bậc (Year, Dependency, Anxiety) mã hóa one-hot, không nhân như số & F-test (mô hình điểm số lồng trong one-hot) bác bỏ giả định các mức cách đều: Year F = 81.7 (p = 1.2e-52), Dependency F = 4.30 (p = 3.5e-5), Anxiety F = 3.43 (p = 6.0e-4). \\ \midrule[0.3pt]
+Không loại biến chỉ vì tương quan biên thấp & Giờ AI có Pearson -0.019 với target, nhưng nhóm term H × U có partial R² 0.078, lớn nhất trong các nhóm term ở bảng F-test (mục 4.3). \\ \midrule[0.3pt]
+Trừ tâm biến liên tục & Trừ tâm không đổi dự đoán hay độ khớp. Nó giảm tương quan giữa Hc và Hc² (VIF cặp 7.83 → 2.33) nhưng không đổi đa cộng tuyến của cả mô hình. Lý do dùng: hệ số main effect đọc được là độ dốc tại giờ AI trung bình của train. \\* \midrule[0.3pt]
+Chọn mô hình ít term hơn khi sai số tương đương & Quy tắc 1-SE (mục 2.3). \\
+\bottomrule
+\end{xltabular}
+}
 
-\begin{itemize}
-\item Giữ main effects khi thêm term bậc cao hoặc tương tác (tính phân cấp). Không đưa H thô cùng Hc vào một mô hình có intercept (\protect\hyperlink{T33}{T33}).
-\item Không nhân trực tiếp các mức ordinal dạng số, ví dụ H × Dependency hay Study × Anxiety, vì chưa có bằng chứng các mức cách đều nhau (\protect\hyperlink{T33}{T33} chỉ để ở dạng đề xuất).
-\item Không tạo đa thức hàng loạt trên cột dummy.
-\item Không loại biến chỉ vì tương quan biên thấp: tương quan biên không tự quyết định việc chọn biến (\protect\hyperlink{T19}{T19}, \protect\hyperlink{T20}{T20}).
-\item Bỏ qua \texttt{Total\_\allowbreak{}Study\_\allowbreak{}Hours} (H + S) và \texttt{AI\_\allowbreak{}Study\_\allowbreak{}Ratio}, vì chưa xác minh giờ dùng AI chỉ dành cho học và không bị đếm trùng với giờ tự học (\protect\hyperlink{T33}{T33}).
-\item Phạt L1/L2 thuộc về estimator, không phải Feature Engineering.
-\end{itemize}
+\Needspace{8\baselineskip}
+{\small
+\begin{xltabular}{\linewidth}{l >{\hsize=0.83\hsize\raggedright\arraybackslash}X >{\hsize=1.10\hsize\raggedright\arraybackslash}X >{\hsize=0.97\hsize\raggedright\arraybackslash}X >{\hsize=1.10\hsize\raggedright\arraybackslash}X}
+\caption{Nhóm đặc trưng từng mô hình dùng}\\
+\toprule
+\textbf{Mô hình} & \textbf{E0} & \textbf{E1} & \textbf{E2} & \textbf{E3} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mô hình} & \textbf{E0} & \textbf{E1} & \textbf{E2} & \textbf{E3} \\
+\midrule
+\endhead
+Simple LR & Không (1 biến gốc, đơn vị gốc) & Không & Không & Không \\* \midrule[0.3pt]
+Ridge & Có & Hc² & 14 term & Không \\ \midrule[0.3pt]
+Interaction & Có (chỉ trừ tâm, không scale) & Không & 14 term (I1 - I3), 2 term (I4) & Không \\ \midrule[0.3pt]
+Piecewise & Có & Không & H và các hinge × U (S4), U × K (S6) & 3 hinge giờ AI (S2), hinge Pre GPA (S3), hinge Tool Diversity, Dependency, Anxiety (S5) \\ \midrule[0.3pt]
+Polynomial & Có & Đa thức bậc 1 - 6 trên 4 biến liên tục (mục 3.5) & Không & Không \\* \midrule[0.3pt]
+Elastic Net & Có & Hc² (EN2) & 14 term (EN3) & Không \\
+\bottomrule
+\end{xltabular}
+}

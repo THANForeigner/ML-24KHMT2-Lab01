@@ -1,6 +1,8 @@
 \section{Kết luận}
 
-Phần này chỉ tổng hợp từ các nhận xét và kết luận đã viết trong notebook của từng mô hình.
+\textbf{RQ1: các đặc trưng GenAI chỉ đóng góp thêm một phần nhỏ so với nền học tập.} Chỉ với \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA}, OLS đạt RMSE validation 0.18234 và R² 0.864. Thêm các biến học tập còn lại (Study Hours, Year, Major) giảm RMSE xuống 0.16256 và R² lên 0.892. Thêm nhóm AI cùng các biến còn lại giảm RMSE xuống 0.15711 và R² lên 0.899, tức RMSE giảm 0.0054 và R² tăng 0.007; bước này thêm cả nhóm C và D, không chỉ nhóm B. Khi giờ AI đi cùng Use Case và Prompt Skill qua các term tương tác, R² lên khoảng 0.91: Interaction I3 đạt 0.908 (RMSE 0.15069) và Piecewise S6 đạt 0.914 (RMSE 0.14607), cùng ở dự đoán Raw trên validation. Phần lớn năng lực dự đoán đến từ Pre GPA và nền học tập; nhóm AI đóng góp nhiều hơn khi được dùng qua tương tác (RQ2) so với khi chỉ đưa vào dạng main effect.
+
+\textbf{RQ2: quan hệ giữa giờ AI và GPA không tuyến tính đồng nhất; nó phụ thuộc chủ yếu vào Use Case và gần như không phụ thuộc Prompt Skill.} Phi tuyến có nhưng nhỏ: Hc² có partial R² 0.011 (mục 4.3), và hinge giờ AI chỉ giảm CV RMSE 0.0012 và 0.0002 (Piecewise). Phụ thuộc Use Case: giờ AI × Use Case giảm CV RMSE 0.0063, lớn nhất trong 25 cặp ở bảng sàng lọc (mục 2.4). Độ dốc theo giờ AI ở Direct Answer khoảng -0.013 GPA/giờ, còn các Use Case khác dương rất nhỏ (+0.002 đến +0.004 GPA/giờ; mục 4.4). Hai chiều ngược nhau triệt tiêu khi gộp chung, nên tương quan đơn giữa giờ AI và GPA gần 0. Gần như không phụ thuộc Prompt Skill: giờ AI × Prompt Skill chỉ giảm CV RMSE 0.000013. Direct Answer cũng là nhóm có sai số lớn nhất (RMSE 0.165, mục 4.5), nên kết luận cho nhóm này kém chắc chắn hơn.
 
 \Needspace{8\baselineskip}
 {\small
@@ -17,9 +19,9 @@ Phần này chỉ tổng hợp từ các nhận xét và kết luận đã viế
 Simple LR & Giờ GenAI riêng lẻ có khả năng giải thích tuyến tính rất hạn chế (R² gần 0); Pre GPA là biến dự đoán mạnh nhất. Clip chỉ đưa dự đoán về miền hợp lệ; metric tốt hơn là do phép chiếu, không phải do học được hệ số tốt hơn. \\* \midrule[0.3pt]
 Ridge & Với n = 35,000 và đa cộng tuyến thấp đến vừa phải (54 term, VIF lớn nhất 9.57), Ridge không cải thiện RMSE so với OLS trên cùng tập đặc trưng (kém khoảng 0.001). Clip ở 4.0 có tác dụng lớn hơn việc chọn Ridge hay OLS. Phần cải thiện lớn so với OLS chỉ có main effects đến từ Hc² và các term tương tác, không phải từ phạt L2. Lợi ích của L2 là hệ số ít dao động hơn, rõ nhất ở các term Use Case × Prompt Skill (SD giảm 42 - 48\%) và các mức hiếm. Ridge hợp lý khi cần hệ số nhóm hiếm và hệ số tương tác ít dao động, chấp nhận chúng bị kéo về 0. \\ \midrule[0.3pt]
 Interaction & I3 được chọn vì I4 chỉ cải thiện rất nhỏ so với việc thêm 2 term (parsimony). I3 cũng dễ trình bày độ dốc theo Use Case và Prompt Skill hơn. \\ \midrule[0.3pt]
-Piecewise & Tương tác với Use Case (S4) và Use Case × Prompt Skill (S6) cho cải thiện lớn nhất. Hinge cho các điểm số chỉ cải thiện nhỏ. S6 tốt nhất. Clip (S6+) giảm thêm sai số mà không đổi hệ số. \\ \midrule[0.3pt]
-Polynomial & Bậc 4 là tối ưu ở cả hai phiên bản; bậc 5 - 6 quá khớp và tăng sai số validation. Nhóm D (tâm lý) chỉ đóng góp điều chỉnh biên; Pre GPA và thói quen học tập đóng vai trò then chốt. \\* \midrule[0.3pt]
-Elastic Net & Notebook chỉ nêu giới hạn: dữ liệu synthetic, thời điểm thu thập chưa xác thực, phạt theo từng cột dummy nên không tương đương chọn cả biến danh mục. \\
+Piecewise & Tương tác với Use Case (S4) và Use Case × Prompt Skill (S6) cho cải thiện lớn nhất. Hinge cho các điểm số chỉ cải thiện nhỏ. S6 tốt nhất. Clip (S6 có clip) giảm thêm sai số mà không đổi hệ số. \\ \midrule[0.3pt]
+Polynomial & Mô hình chọn là Lasso α = 0.0001, bậc 4, có nhóm D. Bậc 4 là tối ưu ở cả hai tập biến (không có và có nhóm D); bậc 5 - 6 quá khớp và tăng sai số validation. Nhóm D (tâm lý) chỉ đóng góp điều chỉnh biên; Pre GPA và thói quen học tập đóng vai trò then chốt. \\* \midrule[0.3pt]
+Elastic Net & Mô hình chọn giữ 35/54 hệ số mà RMSE vẫn trong 1 SE của mô hình tốt nhất, nên nhiều term không có đóng góp có điều kiện. l1\_\allowbreak{}ratio = 1.0 nên thực chất là Lasso. Phạt theo từng cột dummy làm 5 term tương tác được giữ trong khi main effect tương ứng bị đưa về 0, vi phạm tính phân cấp. \\
 \bottomrule
 \end{xltabular}
 }
@@ -28,9 +30,7 @@ Elastic Net & Notebook chỉ nêu giới hạn: dữ liệu synthetic, thời đ
 \textbf{Ý chung xuyên suốt các mô hình:}
 
 \begin{enumerate}
-\item \textbf{Pre GPA quyết định phần lớn độ chính xác:} riêng biến này đã cho R² khoảng 0.86. Các mô hình đa biến tốt nhất chỉ nâng R² lên khoảng 0.91.
-\item \textbf{Giờ AI chỉ có ích khi đi kèm mục đích sử dụng và kỹ năng prompt:} giờ AI đứng một mình gần như không dự đoán được GPA. Khi kết hợp với Use Case và Prompt Skill qua các term tương tác, RMSE giảm rõ (Interaction, Piecewise, Elastic Net, Ridge).
 \item \textbf{Biến tâm lý đóng góp không đáng kể:} bỏ Anxiety hoặc cả nhóm D chỉ làm RMSE thay đổi ở mức 0.0001 - 0.0004 (Interaction, Polynomial, Elastic Net).
-\item \textbf{Trần GPA 4.0 cần được xử lý:} mô hình tuyến tính dự đoán vượt 4.0 ở khoảng 4 - 6\% số mẫu; clip về [0, 4] giảm sai số mà không đổi hệ số.
+\item \textbf{Trần GPA 4.0 cần được xử lý:} mô hình tuyến tính dự đoán vượt 4.0 ở khoảng 3 - 6\% số mẫu; clip về [0, 4] giảm sai số mà không đổi hệ số.
 \item \textbf{Giới hạn:} dữ liệu synthetic và thời điểm đo các biến hành vi, tâm lý chưa được xác minh. Vì vậy các kết quả chỉ là liên hệ dự đoán trong mô hình, không khái quát cho sinh viên thật và không suy ra quan hệ nhân quả.
 \end{enumerate}

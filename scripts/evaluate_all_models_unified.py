@@ -10,16 +10,13 @@ Outputs:
   - outputs/unified_validation_metrics.csv
   - outputs/unified_test_metrics.csv
 """
-import json
 import sys
 from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.base import clone
-from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.pipeline import Pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / 'src') not in sys.path:
@@ -32,7 +29,7 @@ from lab01_ml.models.factory import (
     create_polynomial_pipeline,
 )
 from lab01_ml.models.piecewise_compat import load_piecewise
-from lab01_ml.models.ridge import make_X as ridge_make_X, make_preprocessor as ridge_make_preprocessor
+from lab01_ml.models.ridge import ANX, BIN, CAT, NUM
 
 
 def compute_metrics(y_true, y_pred):
@@ -85,22 +82,14 @@ def main():
     all_val_rows.extend(v_rows)
     all_test_rows.extend(t_rows)
 
-    # 2. Ridge (alpha=517.9475, 1-SE)
-    ridge_pre = ridge_make_preprocessor({
-        'use_anxiety': False,
-        'drop_first': True,
-        'scale_onehot': False,
-        'genai_mode': 'raw',
-    })
-    m_ridge = Pipeline([
-        ('prep', ridge_pre),
-        ('ridge', Ridge(alpha=517.9474679231213)),
-    ])
-    m_ridge.fit(ridge_make_X(train, use_anxiety=False), y_tr)
+    # 2. Ridge (alpha=268.3, 1-SE, with Anxiety); raw predictions in memory only
+    m_ridge = joblib.load(ROOT / 'outputs' / 'ridge' / 'models' / 'ridge_pipeline.joblib')
+    m_ridge.named_steps['model'].upper = None
+    ridge_cols = NUM + BIN + CAT + [ANX]
     v_rows, t_rows = evaluate_model(
-        'Ridge (alpha=517.9)',
-        y_va, m_ridge.predict(ridge_make_X(val, use_anxiety=False)),
-        y_te, m_ridge.predict(ridge_make_X(test, use_anxiety=False)),
+        'Ridge (alpha=268.3)',
+        y_va, m_ridge.predict(val[ridge_cols]),
+        y_te, m_ridge.predict(test[ridge_cols]),
     )
     all_val_rows.extend(v_rows)
     all_test_rows.extend(t_rows)
@@ -116,26 +105,19 @@ def main():
     all_val_rows.extend(v_rows)
     all_test_rows.extend(t_rows)
 
-    # 4. Piecewise S6 (strictly train-only artifact, n=35,000)
-    m_piecewise = load_piecewise(ROOT / 'outputs' / 'piecewise' / 'models' / 's6_train_only.joblib')
-    pw_cfg = json.loads((ROOT / 'outputs' / 'piecewise' / 'metrics.json').read_text(encoding='utf-8'))
-    def _prep_pw(df):
-        out = df[INPUTS].copy()
-        for field, levels in [('Year_of_Study', pw_cfg['year_levels']),
-                              ('Institutional_Policy', pw_cfg['policy_levels'])]:
-            out[field] = out[field].map(levels)
-        return out
+    # 4. Piecewise S6 one-hot (train-only artifact loaded by the app)
+    m_piecewise = load_piecewise(ROOT / 'outputs' / 'piecewise' / 'runs' / '20261127_091846_736d882c' / 's6_train_only.joblib')
     v_rows, t_rows = evaluate_model(
         'Piecewise S6',
-        y_va, m_piecewise.predict(_prep_pw(val)),
-        y_te, m_piecewise.predict(_prep_pw(test)),
+        y_va, m_piecewise.predict(val[INPUTS]),
+        y_te, m_piecewise.predict(test[INPUTS]),
     )
     all_val_rows.extend(v_rows)
     all_test_rows.extend(t_rows)
 
-    # 5. Polynomial deg=4 V2 (Ridge alpha=0.0001, Group D included)
+    # 5. Polynomial deg=4 V2 (Lasso alpha=0.0001, Group D included)
     m_poly = create_polynomial_pipeline(
-        degree=4, model_type='Ridge', alpha=0.0001, use_group_d=True, random_state=42
+        degree=4, model_type='Lasso', alpha=0.0001, use_group_d=True, random_state=42
     )
     m_poly.fit(train[INPUTS], y_tr)
     v_rows, t_rows = evaluate_model(

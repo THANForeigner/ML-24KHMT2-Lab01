@@ -236,6 +236,10 @@ def convert(lines, section_title):
                     i += 1
                     continue
                 if lines[i].strip():
+                    if lines[i].startswith("  ") and items:  # dòng thụt vào ngay dưới mục: câu tiếp theo của mục đó
+                        items[-1] = (*items[-1][:2], items[-1][2] + " " + lines[i].strip())
+                        i += 1
+                        continue
                     break
                 k = i
                 while k < len(lines) and not lines[k].strip():

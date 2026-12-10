@@ -9,65 +9,69 @@
 \item \textbf{R²:} tỉ lệ biến thiên của GPA mà mô hình giải thích được. R² = 1 là hoàn hảo; R² = 0 là ngang với việc luôn đoán bằng giá trị trung bình.
 \end{itemize}
 
+Cả 6 mô hình được fit lại trên train (n = 35,000) và đánh giá trên cùng validation và test. Các bảng dùng dự đoán Raw (chưa cắt) để cùng điều kiện cho 6 mô hình; cột cuối là RMSE sau khi cắt dự đoán về [0, 4] (Clipped).
+
+\Needspace{8\baselineskip}
+
 \subsection{So sánh trên validation (n = 7,500)}
 
-\begin{table}[H]
-\centering
-\small
-\caption{So sánh trên validation (n = 7,500)}
-\begin{tabular}{l r r r r l}
+{\small
+\begin{xltabular}{\linewidth}{>{\raggedright\arraybackslash}X >{\raggedleft\arraybackslash}p{1.80cm} >{\raggedleft\arraybackslash}p{1.80cm} >{\raggedleft\arraybackslash}p{1.80cm} >{\raggedleft\arraybackslash}p{1.80cm} >{\raggedleft\arraybackslash}p{2.80cm}}
+\caption{So sánh trên validation (n = 7,500)}\\
 \toprule
-\textbf{Mô hình} & \textbf{MAE} & \textbf{MSE} & \textbf{RMSE} & \textbf{R²} & \textbf{Clip} \\
+\textbf{Mô hình} & \textbf{MAE} & \textbf{MSE} & \textbf{RMSE} & \textbf{R²} & \textbf{RMSE Clipped} \\
 \midrule
-\textbf{Piecewise S6} & 0.11629 & \textbf{0.02134} & \textbf{0.14607} & \textbf{0.91378} & Không \\
-Interaction I3 & \textbf{0.11481} & 0.02178 & 0.14758 & 0.91198 & Có \\
-Ridge, α = 268.3 & 0.11525 & 0.02187 & 0.14788 & 0.91162 & Có \\
-Elastic Net EN3 & 0.11947 & 0.02252 & 0.15008 & 0.90897 & Không \\
-Polynomial bậc 4 (V2) & - & 0.02445 & 0.15636 & 0.90119 & Không \\
-Simple M03 & 0.14473 & 0.03492 & 0.18687 & 0.85887 & Không \\
-Mean baseline & 0.40675 & 0.24744 & 0.49743 & 0.00000 & - \\
+\endfirsthead
+\toprule
+\textbf{Mô hình} & \textbf{MAE} & \textbf{MSE} & \textbf{RMSE} & \textbf{R²} & \textbf{RMSE Clipped} \\
+\midrule
+\endhead
+\textbf{Piecewise S6} & \textbf{0.11629} & \textbf{0.02133} & \textbf{0.14607} & \textbf{0.91378} & \textbf{0.14486} \\* \midrule[0.3pt]
+Elastic Net EN3 & 0.11947 & 0.02252 & 0.15008 & 0.90897 & 0.14725 \\ \midrule[0.3pt]
+Ridge, α = 268.3 & 0.11979 & 0.02263 & 0.15043 & 0.90855 & 0.14788 \\ \midrule[0.3pt]
+Interaction I3 & 0.11991 & 0.02271 & 0.15069 & 0.90823 & 0.14758 \\ \midrule[0.3pt]
+Polynomial (Lasso α = 0.0001, bậc 4) & 0.12206 & 0.02445 & 0.15636 & 0.90119 & 0.15603 \\* \midrule[0.3pt]
+Simple M03 & 0.14473 & 0.03492 & 0.18687 & 0.85887 & 0.18577 \\
 \bottomrule
-\end{tabular}
-\end{table}
+\end{xltabular}
+}
 
-Dấu “-”: notebook Polynomial không xuất MAE.
+\Needspace{8\baselineskip}
 
 \subsection{Kết quả trên test (n = 7,500)}
 
-\begin{table}[H]
-\centering
-\small
-\caption{Kết quả trên test (n = 7,500)}
-\begin{tabular}{l r r r r l}
+{\small
+\begin{xltabular}{\linewidth}{>{\raggedright\arraybackslash}X >{\raggedleft\arraybackslash}p{1.80cm} >{\raggedleft\arraybackslash}p{1.80cm} >{\raggedleft\arraybackslash}p{1.80cm} >{\raggedleft\arraybackslash}p{1.80cm} >{\raggedleft\arraybackslash}p{2.80cm}}
+\caption{Kết quả trên test (n = 7,500)}\\
 \toprule
-\textbf{Mô hình} & \textbf{MAE} & \textbf{MSE} & \textbf{RMSE} & \textbf{R²} & \textbf{Fit trên} \\
+\textbf{Mô hình} & \textbf{MAE} & \textbf{MSE} & \textbf{RMSE} & \textbf{R²} & \textbf{RMSE Clipped} \\
 \midrule
-\textbf{Piecewise S6} & \textbf{0.11548} & \textbf{0.02102} & \textbf{0.14497} & \textbf{0.91505} & Train \\
-Ridge (clip) & 0.11401 & 0.02149 & 0.14659 & 0.91314 & Train \\
-Interaction I3 (clip) & - & 0.02152* & 0.14670 & - & Train + val \\
-Elastic Net EN3 & 0.11886 & 0.02226 & 0.14919 & 0.91003 & Train \\
-Polynomial bậc 4 & 0.12146 & 0.02416 & 0.15545 & 0.90232 & Train \\
-Simple M03 (không clip) & 0.14438 & 0.03426 & 0.18509 & 0.86152 & Train + val \\
-Mean baseline & 0.40628 & 0.24738 & 0.49737 & 0.00000 & Train + val \\
+\endfirsthead
+\toprule
+\textbf{Mô hình} & \textbf{MAE} & \textbf{MSE} & \textbf{RMSE} & \textbf{R²} & \textbf{RMSE Clipped} \\
+\midrule
+\endhead
+\textbf{Piecewise S6} & \textbf{0.11548} & \textbf{0.02102} & \textbf{0.14497} & \textbf{0.91504} & \textbf{0.14362} \\* \midrule[0.3pt]
+Elastic Net EN3 & 0.11886 & 0.02226 & 0.14919 & 0.91003 & 0.14602 \\ \midrule[0.3pt]
+Ridge, α = 268.3 & 0.11915 & 0.02234 & 0.14946 & 0.90970 & 0.14659 \\ \midrule[0.3pt]
+Interaction I3 & 0.11954 & 0.02253 & 0.15011 & 0.90892 & 0.14669 \\ \midrule[0.3pt]
+Polynomial (Lasso α = 0.0001, bậc 4) & 0.12146 & 0.02416 & 0.15545 & 0.90232 & 0.15508 \\* \midrule[0.3pt]
+Simple M03 & 0.14438 & 0.03426 & 0.18509 & 0.86152 & 0.18393 \\
 \bottomrule
-\end{tabular}
-\end{table}
+\end{xltabular}
+}
 
-\Needspace{4\baselineskip}
-\textbf{Ghi chú:}
-
-\begin{itemize}
-\item Interaction chỉ còn RMSE test, đọc từ tiêu đề hình trong notebook. Dấu (*) là MSE tính lại bằng RMSE².
-\item Piecewise, Elastic Net và Polynomial không clip. Số dự đoán > 4.0 trên test: Piecewise 302 (4.03\%), Elastic Net 447 (5.96\%).
-\end{itemize}
+Số dự đoán vượt 4.0 trên test (Raw): Piecewise 302 (4.03\%), Elastic Net 447 (5.96\%), Ridge 429 (5.72\%), Polynomial 240 (3.20\%).
 
 \Needspace{4\baselineskip}
 \textbf{Nhận xét chung:}
 
 \begin{itemize}
-\item Cả 6 mô hình đều vượt xa mean baseline. RMSE giảm từ 0.497 xuống còn 0.146 - 0.185.
-\item Piecewise S6 tốt nhất trên cả validation và test. Ba vị trí kế tiếp đều là Interaction I3, Ridge và Elastic Net EN3. I3 và Ridge đổi chỗ giữa hai tập, nhưng chênh lệch chỉ khoảng 0.0001 RMSE (validation 0.14758 so với 0.14788, test 0.14670 so với 0.14659), và hai mô hình fit trên dữ liệu khác nhau (train + val so với train).
-\item RMSE test của mọi mô hình bằng hoặc thấp hơn validation một chút, nên không thấy dấu hiệu overfit.
+\item Cả 6 mô hình đều vượt xa mean baseline: RMSE giảm từ 0.497 xuống còn 0.145 - 0.185.
+\item Thứ hạng Raw giống nhau trên validation và test: Piecewise S6, Elastic Net EN3, Ridge, Interaction I3, Polynomial, Simple M03.
+\item Piecewise S6 tốt nhất, hơn mô hình thứ hai khoảng 0.004 RMSE ở cả hai tập. Elastic Net, Ridge và Interaction I3 chênh nhau dưới 0.001 RMSE (validation 0.15008, 0.15043, 0.15069; test 0.14919, 0.14946, 0.15011), cùng cỡ SE của CV, nên coi là gần ngang nhau.
+\item Clip giảm RMSE validation từ 0.0003 (Polynomial) đến 0.0031 (Interaction I3). Sau clip, thứ tự giữa Elastic Net, Interaction I3 và Ridge đổi chỗ nhưng chênh lệch vẫn dưới 0.001, và Piecewise vẫn đứng đầu.
+\item RMSE test của mọi mô hình thấp hơn validation một chút, nên không thấy dấu hiệu overfit.
 \item Bốn mô hình đứng đầu đều có \textbf{tương tác giữa Use Case và Prompt Skill}.
 \end{itemize}
 
@@ -81,7 +85,7 @@ Mean baseline & 0.40628 & 0.24738 & 0.49737 & 0.00000 & Train + val \\
 \toprule
 \textbf{Mô hình} & \textbf{Biến} & \textbf{RMSE} & \textbf{R²} \\
 \midrule
-M01 & GenAI Hours & 0.49724 & 0.0008 \\
+M01 & Giờ AI & 0.49724 & 0.0008 \\
 M02 & Study Hours & 0.49224 & 0.0208 \\
 \textbf{M03} & \textbf{Pre GPA} & \textbf{0.18687} & \textbf{0.8589} \\
 M04 & Tool Diversity & 0.49722 & 0.0009 \\
@@ -95,7 +99,7 @@ Chỉ M03 giải thích được phần lớn biến thiên. Bốn mô hình cò
 \begin{table}[H]
 \centering
 \small
-\caption{Ridge (54 term, mọi dự đoán clip 4.0)}
+\caption{Ridge (54 term, có clip 4.0)}
 \begin{tabular}{l r r r r r}
 \toprule
 \textbf{Mô hình} & \textbf{α} & \textbf{Val RMSE} & \textbf{Val R²} & \textbf{Test RMSE} & \textbf{Test R²} \\
@@ -107,12 +111,9 @@ OLS trên cùng 54 term & - & \textbf{0.14687} & \textbf{0.91283} & \textbf{0.14
 \end{table}
 
 \begin{itemize}
-\item \textbf{Chọn α:} khi α đi từ 0.01 đến 10, RMSE validation gần như không đổi (0.14687 - 0.14690) và bằng OLS. Từ α = 1000 RMSE tăng rõ (0.15089), và đạt 0.384 ở α = 100,000 (underfitting). α cho RMSE thấp nhất (0.01) nằm ở biên dưới của lưới, nên quy tắc 1-SE (SE = 0.00119, ngưỡng 0.14805) chọn α = 268.3.
-\item \textbf{Ridge không thắng OLS trên cùng tập đặc trưng:} α = 268.3 kém OLS 0.00101 trên validation (SE ghép cặp 0.00015) và 0.00106 trên test.
-\item \textbf{Clip có tác dụng lớn hơn việc chọn Ridge hay OLS:} clip ở 4.0 giảm RMSE của Ridge từ 0.15043 xuống 0.14788 trên validation, và từ 0.14946 xuống 0.14659 trên test.
-\item \textbf{Cải thiện đến từ đặc trưng, không phải từ phạt L2:} OLS chỉ với 39 main effect có RMSE validation 0.15773 (bằng I0 ở mục Interaction); thêm Hc² và 14 term tương tác giảm xuống 0.14687.
-\item \textbf{Đa cộng tuyến tăng nhưng vẫn vừa phải:} ma trận 54 term vẫn full rank. VIF lớn nhất là 9.57 (Hc, vì tương quan với các term Hc × dummy); 7 term có VIF > 5 (Hc, 2 dummy Prompt Skill, 4 dummy Use Case), không term nào vượt 10. Condition number (scale mọi cột) là 11.80, so với 4.32 của 12 biến gốc (\protect\hyperlink{T28}{T28}).
-\item \textbf{Hệ số ổn định hơn, rõ nhất ở các term tương tác U × K và các mức hiếm:} qua 200 lần bootstrap train, Ridge giảm SD ở 53/54 hệ số. Mức giảm trung vị là 22.7\% ở 39 term main effect và 42.1\% ở 15 term E1 + E2. 8 term U × K giảm 42 - 48\%; Dependency giảm 71\% ở mức 10 và 59\% ở mức 9; Hc² giảm 15\%, còn 6 term Hc × dummy chỉ giảm 2 - 4\%.
+\item \textbf{Chọn α:} khi α đi từ 0.01 đến 10, RMSE validation gần như không đổi (0.14687 - 0.14690) và bằng OLS; từ α = 1000 RMSE tăng rõ (0.15089). Quy tắc 1-SE (SE = 0.00119, ngưỡng 0.14805) chọn α = 268.3.
+\item \textbf{Ridge không thắng OLS trên cùng tập đặc trưng:} kém OLS 0.00101 trên validation (SE ghép cặp 0.00015) và 0.00106 trên test. Cải thiện đến từ đặc trưng chứ không phải từ phạt L2: OLS với 39 main effect có RMSE validation 0.15773, thêm Hc² và 14 term tương tác giảm xuống 0.14687. Clip ở 4.0 có tác dụng lớn hơn việc chọn Ridge hay OLS: giảm RMSE validation của Ridge từ 0.15043 xuống 0.14788.
+\item \textbf{Hệ số ổn định hơn:} qua 200 lần bootstrap train, Ridge giảm SD ở 53/54 hệ số; 8 term U × K giảm 42 - 48\%, Dependency = 10 giảm 71\%. Ma trận 54 term vẫn full rank, VIF lớn nhất 9.57.
 \end{itemize}
 
 \begin{figure}[H]
@@ -162,7 +163,7 @@ S3 & 0.15681 & 0.15681 \\
 S4 & 0.14934 & 0.14911 \\
 S5 & 0.14928 & 0.14894 \\
 \textbf{S6} & \textbf{0.14589} & \textbf{0.14607} \\
-S6+ (clip) & 0.14474 & 0.14487 \\
+S6 có clip & 0.14474 & 0.14487 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -171,13 +172,13 @@ S6+ (clip) & 0.14474 & 0.14487 \\
 \item Hai bước giảm RMSE nhiều nhất là S3 → S4 (thêm tương tác giờ AI × Use Case, giảm 0.0075 CV RMSE) và S5 → S6 (thêm Use Case × Prompt Skill, giảm 0.0034). S6 tốt hơn S5 ở cả 5 fold.
 \item Các hinge của giờ AI (S1, S2) và của các điểm số (S5) chỉ cải thiện rất nhỏ.
 \item Knot Pre GPA: phân vị 75\% (3.52) có CV RMSE 0.15681, tốt hơn phân vị 50\% (0.15765) và 90\% (0.15689) nhưng chênh với 90\% rất nhỏ.
-\item \textbf{Clip (S6+):} clip về [0, 4] giảm thêm khoảng 0.0012 RMSE trên cả CV và validation, không đổi hệ số.
+\item \textbf{Clip:} clip về [0, 4] giảm thêm khoảng 0.0012 RMSE trên cả CV và validation, không đổi hệ số.
 \end{itemize}
 
 \begin{table}[H]
 \centering
 \small
-\caption{Polynomial (Version 2, validation RMSE)}
+\caption{Polynomial (có nhóm D, validation RMSE)}
 \begin{tabular}{r r r r}
 \toprule
 \textbf{Bậc} & \textbf{OLS} & \textbf{Ridge} & \textbf{Lasso} \\
@@ -195,7 +196,7 @@ S6+ (clip) & 0.14474 & 0.14487 \\
 \begin{itemize}
 \item Validation RMSE giảm đến bậc 4 rồi tăng lại ở bậc 5 - 6, trong khi train MSE vẫn tiếp tục giảm.
 \item Ba cách fit (OLS, Ridge, Lasso) chênh nhau rất ít ở mọi bậc.
-\item Version 2 (có nhóm D) chỉ tốt hơn Version 1 rất ít: MSE 0.02445 so với 0.02446 ở bậc 4.
+\item Có nhóm D chỉ tốt hơn không có nhóm D rất ít: MSE 0.02445 so với 0.02446 ở bậc 4.
 \end{itemize}
 
 \begin{table}[H]
@@ -218,14 +219,56 @@ EN3 bỏ Anxiety & 45 & 31 & 0.15019 & 0.90884 \\
 
 \begin{itemize}
 \item EN3 tốt hơn OLS I3 không clip 0.0006 RMSE, trong khi chỉ giữ 35 hệ số khác 0.
-\item Thêm H² (EN2) cải thiện ít; thêm các tương tác (EN3) cải thiện rõ.
+\item Thêm Hc² (EN2) cải thiện ít; thêm các tương tác (EN3) cải thiện rõ.
 \item Bỏ Anxiety chỉ làm RMSE tăng 0.0001.
 \item Có 5 term tương tác được giữ trong khi main effect tương ứng (Ideation, Summarizing\_\allowbreak{}Reading) bị đưa về 0. Mô hình vì thế không giữ đúng tính phân cấp (hierarchy).
 \end{itemize}
 
+\textbf{Kiểm định F lồng nhau (train, n = 35,000):}
+
+Mô hình đầy đủ gồm 54 term của Ridge/EN3. Cột partial R² cho biết độ lớn thực của từng nhóm term.
+
+\begin{table}[H]
+\centering
+\small
+\caption{So sánh trong từng mô hình}
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Nhóm term} & \textbf{df} & \textbf{F} & \textbf{p} & \textbf{Partial R²} \\
+\midrule
+Thêm H × K (I0 → I1) & 2 & 8.88 & 1.4e-4 & 0.0005 \\
+Thêm H × U (I1 → I2) & 4 & 734.4 & < 1e-300 & 0.0775 \\
+Thêm U × K (I2 → I3) & 8 & 192.8 & < 1e-300 & 0.0423 \\
+Thêm H × P, H × S (I3 → I4) & 2 & 7.19 & 7.5e-4 & 0.0004 \\
+Bỏ Hc² khỏi 54 term & 1 & 392.1 & 8.7e-87 & 0.0111 \\
+Bỏ Policy & 2 & 50.0 & 2.0e-22 & 0.0029 \\
+Bỏ nhóm D (18 dummy) & 18 & 4.90 & 3.1e-11 & 0.0025 \\
+Bỏ Anxiety (9 dummy) & 9 & 5.52 & 1.2e-7 & 0.0014 \\
+Bỏ Paid\_\allowbreak{}Subscription & 1 & 39.3 & 3.7e-10 & 0.0011 \\
+Bỏ Dependency (9 dummy) & 9 & 3.94 & 5.0e-5 & 0.0010 \\
+Bỏ Major & 4 & 1.89 & 0.11 & 0.0002 \\
+Bỏ Tool\_\allowbreak{}Diversity & 1 & 0.01 & 0.90 & 0.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{l r r r}
+\toprule
+\textbf{Biến (điểm số so với one-hot)} & \textbf{df} & \textbf{F} & \textbf{p} \\
+\midrule
+Year\_\allowbreak{}of\_\allowbreak{}Study & 3 & 81.7 & 1.2e-52 \\
+Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency & 8 & 4.30 & 3.5e-5 \\
+Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams & 8 & 3.43 & 6.0e-4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Diễn giải hệ số}
 
-Các hệ số dưới đây lấy trực tiếp từ bảng hệ số của mô hình. Hệ số là chênh lệch GPA dự đoán khi giữ các biến khác cố định. Với biến one-hot, hệ số so với nhóm tham chiếu. Hệ số ghi “Ridge” là của mô hình Ridge ở mục 3.2 (α = 268.3), lấy từ \texttt{outputs/\allowbreak{}ridge/\allowbreak{}tables/\allowbreak{}coef\_\allowbreak{}path.csv}; biến liên tục được đổi về đơn vị gốc bằng SD mà pipeline dùng để chuẩn hóa. Vì Ridge có term tương tác, hệ số của Use Case và Prompt Skill là chênh lệch tại giờ AI trung bình của train, ở nhóm tham chiếu của biến còn lại (Prompt Advanced, hoặc Use Case Copywriting).
+Các hệ số dưới đây lấy trực tiếp từ bảng hệ số của mô hình. Hệ số là chênh lệch GPA dự đoán khi giữ các biến khác cố định. Với biến one-hot, hệ số so với nhóm tham chiếu. Hệ số ghi “Ridge” là của mô hình Ridge ở mục 3.2 (α = 268.3); biến liên tục được đổi về đơn vị gốc bằng SD mà pipeline dùng để chuẩn hóa. Vì Ridge có term tương tác, hệ số của Use Case và Prompt Skill là chênh lệch tại giờ AI trung bình của train, ở nhóm tham chiếu của biến còn lại (Prompt Advanced, hoặc Use Case Copywriting).
 
 \Needspace{8\baselineskip}
 {\small
@@ -280,20 +323,40 @@ Summarizing & +0.0034 & +0.0026 & +0.0031 \\
 \caption{Độ dốc theo giờ AI (I3)}
 \end{figure}
 
-\Needspace{4\baselineskip}
-\textbf{Elastic Net (hệ số chuẩn hóa), sắp theo độ lớn:}
+\subsection{Chẩn đoán phần dư}
 
-\begin{enumerate}
-\item \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} 0.458.
-\item \texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} 0.070.
-\item Debugging 0.063.
-\item H × Direct Answer -0.045.
-\end{enumerate}
-
-H² có hệ số -0.023: đường GPA dự đoán theo giờ AI hơi cong xuống ở mức giờ cao. Hình what-if bên dưới cho thấy cùng xu hướng. Đường Direct Answer giảm mạnh khi giờ AI tăng; các Use Case khác gần phẳng. Trục x của hình kéo tới 40 giờ/tuần, nên đây là kịch bản giả định ở một hồ sơ cố định.
+RMSE thấp chưa cho biết mô hình sai ở đâu, và với đủ biến thể thì một mô hình luôn fit tốt được dữ liệu đã thấy. Nhóm kiểm tra phần dư của Ridge (mô hình dùng để diễn giải ở mục 4.4, có clip) trên validation, không dùng test. RMSE tính lại đúng 0.14788.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.78\linewidth,height=0.36\textheight,keepaspectratio]{../outputs/elastic_net/figures/12_what_if_response_curves.png}
-\caption{What-if Elastic Net}
+\includegraphics[width=0.78\linewidth,height=0.36\textheight,keepaspectratio]{../reports/figures/F60_ridge_residual_diagnostics.png}
+\caption{Phần dư của Ridge trên validation}
 \end{figure}
+
+\begin{itemize}
+\item Phân phối phần dư: trung bình +0.005, SD 0.148, skewness -0.06, excess kurtosis 0.14. Q-Q plot bám sát đường chuẩn; 95.5\% phần dư nằm trong ±0.3 điểm GPA.
+\item Không lệch có hệ thống theo nhóm: độ lệch trung bình theo Use Case nằm trong ±0.014, theo Prompt Skill trong ±0.010, theo phần tư giờ AI trong ±0.020.
+\item Phương sai gần không đổi: ở vùng dự đoán dưới 3.8 (chưa chạm trần), RMSE từng khoảng chỉ dao động từ 0.155 đến 0.162. Hồi quy bình phương phần dư theo giá trị dự đoán có R² = 0.005.
+\item Giới hạn ở trần 4.0: 713 sinh viên validation (9.5\%) có GPA đúng bằng 4.0 và bị dự đoán thấp hơn trung bình 0.068. Phần dư dương bị chặn bởi đường “4 - dự đoán” (đường chéo ở góc phải hình trái), nên ở vùng dự đoán 3.5 - 3.8 phần dư lệch dương (+0.027). Mô hình tuyến tính không biểu diễn trần, và clip chỉ đưa dự đoán về miền hợp lệ.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Chẩn đoán phần dư}
+\begin{tabular}{l r r r}
+\toprule
+\textbf{Nhóm} & \textbf{n} & \textbf{Độ lệch TB} & \textbf{RMSE} \\
+\midrule
+Copywriting & 1,761 & +0.0045 & 0.1411 \\
+Debugging & 1,869 & +0.0142 & 0.1484 \\
+\textbf{Direct Answer} & 942 & +0.0058 & \textbf{0.1651} \\
+Ideation & 1,640 & +0.0013 & 0.1488 \\
+Summarizing & 1,288 & -0.0035 & 0.1416 \\
+GPA thực tế < 4.0 & 6,787 & -0.0016 & 0.1510 \\
+GPA thực tế = 4.0 & 713 & +0.0682 & 0.1140 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Direct Answer là nhóm có sai số lớn nhất (0.165 so với 0.141 - 0.149 ở bốn nhóm còn lại), và cũng là nhóm có độ dốc giờ AI âm ở mục 4.4. Báo cáo chưa tìm nguyên nhân, nên hệ số của nhóm này đáng tin kém hơn các nhóm còn lại. Phần dư chỉ kiểm tra giả định tuyến tính và phương sai của mô hình. Nó không chứng minh hiệu ứng có thật ngoài bộ dữ liệu synthetic này.

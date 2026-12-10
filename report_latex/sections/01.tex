@@ -2,7 +2,17 @@
 
 \textbf{Bài toán:} Dự đoán \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} (GPA cuối học kỳ, thang 0 - 4) của sinh viên từ 12 biến gốc về học tập, cách sử dụng Generative AI, bối cảnh chính sách và tâm lý người học. Target là số liên tục, nên đây là bài toán hồi quy có giám sát.
 
-\textbf{Động lực:} Sinh viên dùng GenAI ngày càng nhiều. Nhóm muốn biết thói quen dùng AI (số giờ, mục đích, kỹ năng viết prompt) có giúp dự đoán GPA cuối kỳ tốt hơn không, khi đã biết các yếu tố học tập quen thuộc như GPA đầu kỳ và thời gian tự học.
+\textbf{Động lực:} Sinh viên dùng GenAI ngày càng nhiều. Nhóm muốn biết thói quen dùng AI có liên quan thế nào đến GPA cuối kỳ, khi đã biết các yếu tố học tập quen thuộc. Kết quả dùng để dự đoán GPA cuối kỳ của một sinh viên từ hồ sơ học tập và thói quen dùng AI, và để so sánh GPA dự đoán giữa các nhóm sử dụng AI. Người dùng là sinh viên và những người quan tâm đến việc học có dùng AI; app ở mục 6 cho nhập hồ sơ và xem dự đoán. Kết quả chỉ mô tả liên hệ trong dữ liệu, không diễn giải nhân quả.
+
+\textbf{Mục tiêu dự đoán chung:} dự đoán \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} trên thang [0, 4] càng chính xác càng tốt. Cả 6 mô hình giải cùng bài toán này và được đánh giá bằng bốn chỉ số MAE, MSE, RMSE và R² (mục 4), trên cùng tập kiểm thử.
+
+\Needspace{4\baselineskip}
+\textbf{Câu hỏi nghiên cứu:}
+
+\begin{itemize}
+\item RQ1: các đặc trưng dùng GenAI đóng góp thêm bao nhiêu năng lực dự đoán so với nền tảng học tập truyền thống (\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA}, \texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours})?
+\item RQ2: quan hệ giữa \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} và GPA là tuyến tính đồng nhất, phi tuyến, hay phụ thuộc vào mục đích sử dụng (\texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}) và kỹ năng viết prompt (\texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill})?
+\end{itemize}
 
 \textbf{Đầu vào:} 12 biến, chia 4 nhóm. Người dùng chỉ nhập 12 biến này; các đặc trưng thêm (bình phương, tương tác, ...) do mô hình tự tạo.
 
@@ -18,9 +28,9 @@
 \textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
 \midrule
 \endhead
-\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} & Linear & Biến dự đoán mạnh nhất: GPA đầu kỳ cao thì GPA cuối kỳ thường cũng cao \\* \midrule[0.3pt]
-\texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} & Linear & Sinh viên tự học nhiều thường tăng GPA nhiều hơn trong kỳ \\ \midrule[0.3pt]
-\texttt{Year\_\allowbreak{}of\_\allowbreak{}Study} & One-hot & Có thứ tự, nhưng khoảng cách giữa các năm chưa chắc bằng nhau \\* \midrule[0.3pt]
+\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} & Số & GPA đầu kỳ, cùng thang đo với target \\* \midrule[0.3pt]
+\texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} & Số & Giờ tự học không dùng AI, làm nền để đo đóng góp của nhóm AI \\ \midrule[0.3pt]
+\texttt{Year\_\allowbreak{}of\_\allowbreak{}Study} & One-hot & Có thứ tự, nhưng không giả định khoảng cách giữa các năm bằng nhau \\* \midrule[0.3pt]
 \texttt{Major\_\allowbreak{}Category} & One-hot & Kiểm soát khác biệt giữa các ngành học \\
 \bottomrule
 \end{xltabular}
@@ -30,7 +40,7 @@ Nhóm này làm nền: phải có nó thì mới tách được phần đóng g�
 
 \Needspace{8\baselineskip}
 {\small
-\begin{xltabular}{\linewidth}{l >{\hsize=0.64\hsize\raggedright\arraybackslash}X >{\hsize=1.36\hsize\raggedright\arraybackslash}X}
+\begin{xltabular}{\linewidth}{l l >{\raggedright\arraybackslash}X}
 \caption{Nhóm B: AI Usage Features}\\
 \toprule
 \textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
@@ -40,11 +50,11 @@ Nhóm này làm nền: phải có nó thì mới tách được phần đóng g�
 \textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
 \midrule
 \endhead
-\texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} & Numeric (raw input) & Biến trọng tâm; quan hệ với GPA không theo đường thẳng \\* \midrule[0.3pt]
-\texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} & One-hot & GPA khác nhau rõ giữa các mục đích dùng AI \\ \midrule[0.3pt]
-\texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} & One-hot & Nhóm Advanced có GPA cao hơn hai nhóm còn lại \\ \midrule[0.3pt]
-\texttt{Tool\_\allowbreak{}Diversity} & Linear & Liên hệ yếu với GPA, giữ lại để xem có đóng góp thêm không \\* \midrule[0.3pt]
-\texttt{Paid\_\allowbreak{}Subscription} & Binary & Xem việc dùng bản AI trả phí có giúp dự đoán không \\
+\texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} & Số & Biến trọng tâm của RQ1 và RQ2 \\* \midrule[0.3pt]
+\texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} & One-hot & Biến của RQ2: mục đích dùng AI \\ \midrule[0.3pt]
+\texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} & One-hot & Biến của RQ2: kỹ năng viết prompt \\ \midrule[0.3pt]
+\texttt{Tool\_\allowbreak{}Diversity} & Số & Xem số công cụ AI có đóng góp thêm không \\* \midrule[0.3pt]
+\texttt{Paid\_\allowbreak{}Subscription} & 0/1 & Xem việc dùng bản AI trả phí có giúp dự đoán không \\
 \bottomrule
 \end{xltabular}
 }
@@ -68,8 +78,6 @@ Trong nhóm này, số giờ dùng AI, mục đích dùng và kỹ năng prompt 
 \end{xltabular}
 }
 
-EDA chưa thấy biến này ảnh hưởng rõ đến GPA, nên nó chỉ là biến phụ.
-
 \Needspace{8\baselineskip}
 {\small
 \begin{xltabular}{\linewidth}{l l >{\raggedright\arraybackslash}X}
@@ -82,8 +90,8 @@ EDA chưa thấy biến này ảnh hưởng rõ đến GPA, nên nó chỉ là b
 \textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
 \midrule
 \endhead
-\texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} & One-hot & Xét riêng thì gần như không liên hệ với GPA; cần xem khi kết hợp với các biến khác \\ \midrule[0.3pt]
-\texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} & One-hot & Xét riêng thì gần như không liên hệ với GPA \\
+\texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} & One-hot & Xem mức phụ thuộc AI có đóng góp khi kết hợp với các biến khác không \\ \midrule[0.3pt]
+\texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} & One-hot & Xem mức lo âu có đóng góp không; thời điểm đo có rủi ro (mục 2.3) \\
 \bottomrule
 \end{xltabular}
 }

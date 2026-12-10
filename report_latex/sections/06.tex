@@ -1,6 +1,6 @@
 \section{Ứng dụng}
 
-Nhóm xây dựng một web app bằng \textbf{Streamlit} (thư mục \texttt{app/\allowbreak{}}). App dùng lại 6 mô hình đã train và lưu trong \texttt{outputs/\allowbreak{}}, không train lại. App có ba trang, chọn ở thanh bên trái: \textbf{Tổng quan}, \textbf{Thử dự đoán} và \textbf{So sánh}.
+Nhóm xây dựng một web app bằng \textbf{Streamlit}. App dùng lại 6 mô hình đã train và lưu sẵn, không train lại. App có ba trang, chọn ở thanh bên trái: \textbf{Tổng quan}, \textbf{Thử dự đoán} và \textbf{So sánh}.
 
 \Needspace{8\baselineskip}
 
@@ -48,13 +48,13 @@ Thống kê hiệu năng (tùy chọn) & Trang \textbf{So sánh}: bảng MAE, MS
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.95\linewidth,height=0.32\textheight,keepaspectratio]{../docs/images/app/app_04_so_sanh_ho_so.png}
-\caption{Trang So sánh: dự đoán của 6 mô hình cho cùng một hồ sơ, dạng biểu đồ cột và bảng. Ảnh chụp trước khi cập nhật mô hình Ridge, nên dòng Ridge là số của mô hình cũ.}
+\caption{Trang So sánh: dự đoán của 6 mô hình cho cùng một hồ sơ, dạng biểu đồ cột và bảng.}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.95\linewidth,height=0.32\textheight,keepaspectratio]{../docs/images/app/app_05_hieu_nang.png}
-\caption{Bảng MAE, MSE, RMSE, R² trên validation. Simple không được chấm vì artifact của Simple đã fit trên train + validation. Ảnh chụp trước khi cập nhật mô hình Ridge: dòng Ridge (RMSE 0.1607) là số cũ; mô hình Ridge hiện tại cho RMSE 0.1504 (mục 6.4).}
+\caption{Bảng MAE, MSE, RMSE, R² trên validation. Simple không được chấm vì artifact của Simple đã fit trên train + validation.}
 \end{figure}
 
 \subsection{Đầu vào và đầu ra}
@@ -111,7 +111,7 @@ Danh sách hiển thị nhãn tiếng Việt nhưng truyền giá trị gốc c�
 \item Ridge: app nạp mô hình ở mục 3.2 (α = 268.3); Hc² và 14 term tương tác do pipeline tự tạo. App tắt bước clip trong bộ nhớ để dự đoán thô, file \texttt{.joblib} không bị sửa.
 \end{itemize}
 \item \textbf{Dữ liệu:} app chỉ đọc train (miền giá trị của form, dữ liệu mẫu) và validation (bảng metric). App kiểm tra SHA-256 của hai file trước khi dùng. App \textbf{không đọc tập test}.
-\item \textbf{Khác biệt với mục 4:} app tính metric trên validation \textbf{không clip}. Vì vậy số của Piecewise (RMSE 0.14607), Elastic Net (0.15008) và Polynomial (0.15636) khớp bảng 4.1, còn Ridge (0.15043) và Interaction (0.15069) cao hơn bảng 4.1 (0.14788 và 0.14758), vì bảng 4.1 dùng bản có clip. Trên validation, Ridge không clip dự đoán vượt 4.0 ở 393 dòng (5.24\%). App cũng cho MAE của Polynomial trên validation là 0.12206, số mà notebook Polynomial chưa xuất.
+\item \textbf{Khớp với mục 4:} app tính metric trên validation \textbf{không clip}, nên số của app khớp cột RMSE (Raw) ở bảng 4.1: Piecewise 0.14607, Elastic Net 0.15008, Ridge 0.15043, Interaction 0.15069 và Polynomial 0.15636. Trên validation, Ridge không clip dự đoán vượt 4.0 ở 393 dòng (5.24\%).
 \end{enumerate}
 
 \subsection{Video demo}

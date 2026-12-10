@@ -34,7 +34,7 @@ from lab01_ml.features.elastic_net_features import INPUTS, TARGET
 from lab01_ml.models.elastic_net_training import fit_final_elastic_net, tune_elastic_net_cv
 from lab01_ml.models.factory import create_ols_pipeline
 from lab01_ml.models.piecewise_compat import load_piecewise
-from lab01_ml.models.ridge import BIN, CAT, NUM
+from lab01_ml.models.ridge import ANX, BIN, CAT, NUM
 
 SEED = 42
 OUT_DIR = ROOT / 'outputs' / 'report_tables'
@@ -62,7 +62,7 @@ def build_table1_unified_benchmark(train, val, test):
     simple_obj = joblib.load(ROOT / 'outputs/simple/runs/20261125_105509_d606e49/models/M03_raw_ols.joblib')
     ridge_pipe = joblib.load(ROOT / 'outputs/ridge/models/ridge_pipeline.joblib')
     inter_pipe = joblib.load(ROOT / 'outputs/interaction/models/selected.joblib')
-    piecewise_pipe = load_piecewise(ROOT / 'outputs/piecewise/models/s6_train_only.joblib')
+    piecewise_pipe = load_piecewise(ROOT / 'outputs/piecewise/runs/20261127_091846_736d882c/s6_train_only.joblib')
     poly_pipe = joblib.load(ROOT / 'outputs/polynomial/models/selected_polynomial_pipeline.joblib')
     en_pipe = joblib.load(ROOT / 'outputs/elastic_net/models/selected_elastic_net_pipeline.joblib')
 
@@ -72,30 +72,21 @@ def build_table1_unified_benchmark(train, val, test):
 
     # In-memory raw prediction for Ridge (does not touch disk artifact)
     ridge_pipe.named_steps['model'].upper = None
-    ridge_cols = NUM + BIN + CAT
-
-    # Piecewise ordinal mapping
-    pw_cfg = json.loads((ROOT / 'outputs/piecewise/metrics.json').read_text(encoding='utf-8'))
-    def prep_pw(df):
-        out = df[INPUTS].copy()
-        for field, levels in [('Year_of_Study', pw_cfg['year_levels']),
-                              ('Institutional_Policy', pw_cfg['policy_levels'])]:
-            out[field] = out[field].map(levels)
-        return out
+    ridge_cols = NUM + BIN + CAT + [ANX]
 
     raw_preds = [
         ('Simple M03',
          simple_train.predict(val[[simple_obj['feature']]]),
          simple_train.predict(test[[simple_obj['feature']]])),
-        ('Ridge (alpha=517.9)',
+        ('Ridge (alpha=268.3)',
          ridge_pipe.predict(val[ridge_cols]),
          ridge_pipe.predict(test[ridge_cols])),
         ('Interaction I3',
          inter_train.predict(val[INPUTS]),
          inter_train.predict(test[INPUTS])),
         ('Piecewise S6',
-         piecewise_pipe.predict(prep_pw(val)),
-         piecewise_pipe.predict(prep_pw(test))),
+         piecewise_pipe.predict(val[INPUTS]),
+         piecewise_pipe.predict(test[INPUTS])),
         ('Polynomial (deg=4, V2)',
          poly_pipe.predict(val[INPUTS]),
          poly_pipe.predict(test[INPUTS])),
