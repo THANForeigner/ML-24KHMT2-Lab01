@@ -42,14 +42,11 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url === '/api/bootstrap') return new Response(JSON.stringify(bootstrap))
     if (url.startsWith('/api/sample')) return new Response(JSON.stringify({ profile: { ...profile, Pre_Semester_GPA: 2.5 } }))
-    if (url === '/api/validation') return new Response(JSON.stringify({
+    if (url.startsWith('/api/validation')) return new Response(JSON.stringify({
       n_rows: 7500,
       metrics: bootstrap.models.map(model => ({
-        model: model.id, eligible: model.id !== 'Simple',
-        mae: model.id === 'Simple' ? null : .12,
-        rmse: model.id === 'Simple' ? null : .15,
-        r2: model.id === 'Simple' ? null : .91,
-        reason: model.id === 'Simple' ? 'Artifact đã fit trên train + validation.' : null,
+        model: model.id, eligible: true,
+        mae: .12, rmse: .15, r2: .91, reason: null,
       })),
     }))
     if (url.startsWith('/api/agreement')) return new Response(JSON.stringify({
@@ -200,14 +197,14 @@ describe('approved prediction workflow', () => {
     expect(await screen.findByRole('table', { name: 'GPA của cùng hồ sơ' })).toBeVisible()
   })
 
-  it('shows Simple as excluded from validation instead of a misleading zero score', async () => {
+  it('shows validation metrics and a scatter option for Simple', async () => {
     window.history.replaceState({}, '', '/#comparison')
     render(<App />)
     const table = await screen.findByRole('table', { name: 'Chỉ số validation' })
     const row = within(table).getByRole('row', { name: /Simple/ })
-    expect(row).toHaveTextContent('Không đánh giá')
-    expect(row).toHaveTextContent('train + validation')
-    expect(row).not.toHaveTextContent('0.000')
+    expect(row).toHaveTextContent('Đã xác minh')
+    expect(row).toHaveTextContent('0.150000')
+    expect(within(screen.getByLabelText('Mô hình trên biểu đồ')).getByRole('option', { name: 'Simple' })).toBeVisible()
     expect(submissions).toHaveLength(0)
   })
 

@@ -1,0 +1,1507 @@
+% Dàn từ report.md bằng mẫu IEEE Conference của Overleaf.
+% Biên dịch trong report_ieee: tectonic main.tex
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\IfFontExistsTF{Menlo}{\setmonofont{Menlo}[Scale=0.82]}{\setmonofont{Latin Modern Mono}[Scale=MatchLowercase]}
+\usepackage{booktabs,tabularx,needspace,placeins,float}
+\usepackage{xurl}
+\usepackage[unicode,hidelinks]{hyperref}
+\setlength{\emergencystretch}{1.5em}
+\setcounter{topnumber}{4}
+\setcounter{totalnumber}{6}
+\setcounter{dbltopnumber}{3}
+\renewcommand{\floatpagefraction}{0.65}
+\renewcommand{\dblfloatpagefraction}{0.65}
+\renewcommand{\abstractname}{Tóm tắt}
+\renewcommand{\IEEEkeywordsname}{Từ khóa}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\hypersetup{pdftitle={Báo cáo Lab 01 - Linear Regression},
+  pdfauthor={Nguyễn Diệp Thân, Huỳnh Thanh Phúc, Lê Trần Nguyên Ngọc, Nguyễn Thành Trung, Huỳnh Thái Hoàng},
+  pdflang={vi}}
+
+\newcommand{\LabAuthor}[2]{%
+  \begin{minipage}[t]{0.28\textwidth}
+    \centering\normalsize
+    #1\\
+    \textit{Khoa Công nghệ Thông tin}\\
+    \textit{Trường ĐH KHTN, ĐHQG-HCM}\\
+    MSSV: #2
+  \end{minipage}%
+}
+
+\begin{document}
+\title{Báo cáo Lab 01 - Linear Regression\\
+{\Large Dự đoán GPA sau học kỳ từ thói quen học tập và sử dụng GenAI}}
+\author{
+  \LabAuthor{Lê Trần Nguyên Ngọc}{24127090}\hspace{0.015\textwidth}%
+  \LabAuthor{Huỳnh Thanh Phúc}{24127105}\hspace{0.015\textwidth}%
+  \LabAuthor{Nguyễn Diệp Thân}{24127120}\\[1em]
+  \LabAuthor{Huỳnh Thái Hoàng}{24127171}\hspace{0.12\textwidth}%
+  \LabAuthor{Nguyễn Thành Trung}{24127257}\\[1em]
+  \IEEEauthorblockA{CSC14005 - Nhập môn học máy, lớp 24KHMT2, năm học 2026 - 2027\\
+  Giảng viên: Thầy Bùi Tiến Lên và Thầy Võ Nhật Tân}}
+\maketitle
+\pagestyle{plain}
+\thispagestyle{plain}
+
+\begin{abstract}
+Báo cáo so sánh sáu mô hình hồi quy dự đoán GPA cuối học kỳ từ 12 biến về học tập, sử dụng GenAI, chính sách và tâm lý trên 50.000 hồ sơ nhân tạo. GPA đầu kỳ là biến dự đoán mạnh nhất. Số \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} có quan hệ khác nhau với GPA tùy theo mục đích sử dụng. Piecewise Linear Regression S6 cho kết quả tốt nhất trên tập test, với RMSE 0.14497 trước khi cắt dự đoán về miền hợp lệ. Báo cáo cũng trình bày ứng dụng React kết nối backend FastAPI dùng các mô hình đã huấn luyện để dự đoán và so sánh kết quả.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Hồi quy tuyến tính, dự đoán GPA, GenAI, tương tác, hồi quy tuyến tính từng đoạn
+\end{IEEEkeywords}
+
+
+\section{Bài toán và động lực}\label{sec:1}
+
+\textbf{Bài toán:} Dự đoán \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} (GPA cuối học kỳ, thang 0 - 4) của sinh viên từ 12 biến gốc về học tập, cách sử dụng Generative AI, bối cảnh chính sách và tâm lý người học. Target là số liên tục, nên đây là bài toán hồi quy có giám sát.
+
+\textbf{Động lực:} Sinh viên dùng GenAI ngày càng nhiều. Nhóm muốn biết thói quen dùng AI có liên quan thế nào đến GPA cuối kỳ, khi đã biết các yếu tố học tập quen thuộc. Kết quả dùng để dự đoán GPA cuối kỳ của một sinh viên từ hồ sơ học tập và thói quen dùng AI, và để so sánh GPA dự đoán giữa các nhóm sử dụng AI. Người dùng là sinh viên và những người quan tâm đến việc học có dùng AI; app ở mục \ref{sec:6} cho nhập hồ sơ và xem dự đoán. Kết quả chỉ mô tả liên hệ trong dữ liệu, không diễn giải nhân quả.
+
+\textbf{Mục tiêu dự đoán chung:} dự đoán \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} trên thang [0, 4] càng chính xác càng tốt. Cả 6 mô hình giải cùng bài toán này và được đánh giá bằng bốn chỉ số MAE, MSE, RMSE và R² (mục \ref{sec:4}), trên cùng tập kiểm thử.
+
+\Needspace{4\baselineskip}
+\textbf{Câu hỏi nghiên cứu:}
+
+\begin{itemize}
+\item \textbf{RQ1:} các đặc trưng dùng GenAI đóng góp thêm bao nhiêu năng lực dự đoán so với nền tảng học tập truyền thống (\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA}, \texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours})?
+\item \textbf{RQ2:} quan hệ giữa \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} và GPA là tuyến tính đồng nhất, phi tuyến, hay phụ thuộc vào mục đích sử dụng (\texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}) và kỹ năng viết prompt (\texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill})?
+\end{itemize}
+
+\textbf{Đầu vào:} 12 biến, chia 4 nhóm. Người dùng chỉ nhập 12 biến này; các đặc trưng thêm (bình phương, tương tác, ...) do mô hình tự tạo.
+
+\begin{table}[H]
+\noindent\textbf{Nhóm A: Academic Features}\par
+\caption{Biến học tập}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=1.050\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.390\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.560\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
+\midrule
+\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} & Numeric & GPA đầu kỳ, cùng thang đo với target \\
+\texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} & Numeric & Giờ tự học không dùng AI, làm nền để đo đóng góp của nhóm AI \\
+\texttt{Year\_\allowbreak{}of\_\allowbreak{}Study} & One-hot & Có thứ tự, nhưng không giả định khoảng cách giữa các năm bằng nhau \\
+\texttt{Major\_\allowbreak{}Category} & One-hot & Kiểm soát khác biệt giữa các ngành học \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Nhóm này làm nền: phải có nó thì mới tách được phần đóng góp riêng của nhóm AI.
+
+\begin{table}[H]
+\noindent\textbf{Nhóm B: AI Usage Features}\par
+\caption{Biến sử dụng GenAI}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=1.110\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.390\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.500\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
+\midrule
+\texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} & Numeric & Biến trọng tâm của RQ1 và RQ2 \\
+\texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} & One-hot & Biến của RQ2: mục đích dùng AI \\
+\texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} & One-hot & Biến của RQ2: kỹ năng viết prompt \\
+\texttt{Tool\_\allowbreak{}Diversity} & Numeric & Xem số công cụ AI có đóng góp thêm không \\
+\texttt{Paid\_\allowbreak{}Subscription} & 0/1 & Xem việc dùng bản AI trả phí có giúp dự đoán không \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Trong nhóm này, \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours}, mục đích dùng và kỹ năng prompt là ba biến được quan tâm nhiều nhất.
+
+\begin{table}[H]
+\noindent\textbf{Nhóm C: Contextual Features}\par
+\caption{Biến bối cảnh}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=1.110\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.390\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.500\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
+\midrule
+\texttt{Institutional\_\allowbreak{}Policy} & One-hot & Xem chính sách AI của trường có liên quan đến GPA không \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\noindent\textbf{Nhóm D: Psychological Features}\par
+\caption{Biến tâm lý}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=1.200\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.390\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.410\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Feature} & \textbf{Xử lý} & \textbf{Lý do lựa chọn} \\
+\midrule
+\texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} & One-hot & Xem mức phụ thuộc AI có đóng góp khi kết hợp với các biến khác không \\
+\texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} & One-hot & Xem mức lo âu có đóng góp không; thời điểm đo có rủi ro (mục \ref{sec:2.3}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Mức lo âu khi thi chỉ có được vào kỳ thi, nên nếu dự đoán sớm hơn thì không dùng được biến này. Vì vậy một số mô hình được huấn luyện thêm một bản không có \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} để so sánh.
+
+\textbf{Đầu ra:} một giá trị GPA dự đoán.
+
+
+\section{Dữ liệu}\label{sec:2}
+
+\subsection{Nguồn dữ liệu}\label{sec:2.1}
+
+\begin{itemize}
+\item Bộ dữ liệu Kaggle \textit{AI Impact on Students}, mã \texttt{laveshjadon/\allowbreak{}ai-\allowbreak{}impact-\allowbreak{}on-\allowbreak{}students} \cite{ref1}.
+\item \textbf{Tính chất:} dữ liệu synthetic (nhân tạo), giấy phép CC0-1.0, phiên bản 1.
+\item \textbf{Kích thước:} 50,000 dòng × 16 cột.
+\item \textbf{Target:} \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA}.
+\item Amanda và Hendrastuty cũng loại \texttt{Skill\_\allowbreak{}Retention\_\allowbreak{}Score} và \texttt{Burnout\_\allowbreak{}Risk\_\allowbreak{}Level} khi dự đoán GPA vì hai biến này được đo sau học kỳ \cite{ref4}.
+\item Amponsah và cộng sự dùng \texttt{Skill\_\allowbreak{}Retention\_\allowbreak{}Score} làm biến đích cho một bài toán khác trên cùng bộ dữ liệu.
+  Họ xem dữ liệu là synthetic và giới hạn kết luận ở các liên hệ trong bộ dữ liệu \cite{ref5}.
+\end{itemize}
+
+\subsection{Mô tả biến}\label{sec:2.2}
+
+\begin{table*}[!tp]
+\caption{Các biến đầu vào và biến đích}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.920\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.440\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.160\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.480\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Biến} & \textbf{Kiểu} & \textbf{Mô tả} & \textbf{Miền giá trị (train)} \\
+\midrule
+\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} & Continuous & GPA đầu học kỳ & 1.18 - 4.00 \\
+\texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} & Continuous & Giờ tự học không dùng AI mỗi tuần & 1 - 35.86 \\
+\texttt{Year\_\allowbreak{}of\_\allowbreak{}Study} & Ordinal & Năm học & Freshman, Sophomore, Junior, Senior, Graduate \\
+\texttt{Major\_\allowbreak{}Category} & Nominal & Nhóm ngành & STEM, Business, Humanities, Medical, Arts \\
+\texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} & Continuous & Giờ dùng GenAI mỗi tuần & 0 - 40 \\
+\texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} & Nominal & Mục đích dùng AI chính & 5 nhóm (\texttt{Debugging/\allowbreak{}Troubleshooting}, \texttt{Copywriting/\allowbreak{}Drafting}, Ideation, \texttt{Summarizing\_\allowbreak{}Reading}, \texttt{Direct\_\allowbreak{}Answer\_\allowbreak{}Generation}) \\
+\texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} & Ordinal & Tự đánh giá kỹ năng prompt & Beginner, Intermediate, Advanced \\
+\texttt{Tool\_\allowbreak{}Diversity} & Discrete & Số công cụ AI dùng & 1 - 5 \\
+\texttt{Paid\_\allowbreak{}Subscription} & Binary & Có trả phí AI & True / False \\
+\texttt{Institutional\_\allowbreak{}Policy} & Nominal & Chính sách AI của trường & Strict\_\allowbreak{}Ban, Allowed\_\allowbreak{}With\_\allowbreak{}Citation, Actively\_\allowbreak{}Encouraged \\
+\texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} & Ordinal & Tự đánh giá mức phụ thuộc AI & 1 - 10 \\
+\texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} & Ordinal & Mức lo âu khi thi & 1 - 10 \\
+\texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} & Continuous & Target: GPA cuối kỳ & 1.00 - 4.00 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Ba cột còn lại là \texttt{Student\_\allowbreak{}ID} (định danh), \texttt{Skill\_\allowbreak{}Retention\_\allowbreak{}Score} và \texttt{Burnout\_\allowbreak{}Risk\_\allowbreak{}Level} (kết quả đo sau học kỳ). Ba cột này không dùng làm đầu vào (xem \ref{sec:2.3}).
+
+\textbf{Thống kê mô tả các biến số (train, n = 35,000)}\par
+\begin{table}[!htbp]
+\caption{Thống kê mô tả các biến số trên tập train}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=2.050\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.750\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.800\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.600\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.800\hsize\linewidth=\hsize\raggedleft\arraybackslash}X@{}}
+\toprule
+\textbf{Biến} & \textbf{Mean} & \textbf{Median} & \textbf{Std} & \textbf{Skewness} \\
+\midrule
+\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} & 3.147 & 3.211 & 0.479 & -0.61 \\
+\texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} & 3.350 & 3.424 & 0.496 & -0.69 \\
+\texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} & 8.437 & 5.800 & 8.283 & \textbf{1.61} \\
+\texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} & 11.196 & 11.180 & 5.153 & 0.12 \\
+\texttt{Tool\_\allowbreak{}Diversity} & 2.803 & 3 & 1.191 & 0.17 \\
+\texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} & 3.502 & 3 & 1.821 & 0.66 \\
+\texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} & 4.277 & 4 & 2.149 & 0.36 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\Needspace{4\baselineskip}
+\textbf{Tần suất các nhóm (train):}
+
+\begin{itemize}
+\item \textbf{\texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}:} \texttt{Debugging/\allowbreak{}Troubleshooting} 24.5\%, \texttt{Copywriting/\allowbreak{}Drafting} 24.1\%, Ideation 21.4\%, \texttt{Summarizing\_\allowbreak{}Reading} 17.3\%, \texttt{Direct\_\allowbreak{}Answer\_\allowbreak{}Generation} 12.6\%.
+\item \textbf{\texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}:} Beginner 36.9\%, Intermediate 35.5\%, Advanced 27.6\%.
+\item \textbf{\texttt{Major\_\allowbreak{}Category}:} STEM 30.0\%, Business 25.0\%, Humanities 20.1\%, Medical 12.9\%, Arts 12.0\%.
+\item \textbf{\texttt{Institutional\_\allowbreak{}Policy}:} \texttt{Allowed\_\allowbreak{}With\_\allowbreak{}Citation} 50.5\%, \texttt{Actively\_\allowbreak{}Encouraged} 29.9\%, \texttt{Strict\_\allowbreak{}Ban} 19.6\%.
+\item \textbf{\texttt{Paid\_\allowbreak{}Subscription}:} \texttt{True} 42.4\%.
+\end{itemize}
+
+\subsection{Tiền xử lý}\label{sec:2.3}
+
+\textbf{Chất lượng dữ liệu:} kiểm tra toàn bộ 50,000 dòng cho kết quả:
+
+\begin{itemize}
+\item 0 ô thiếu.
+\item 0 dòng trùng lặp.
+\item 0 giá trị không hợp lệ.
+\item Các bước chuẩn hóa khoảng trắng và chữ hoa/thường không làm thay đổi dòng nào.
+\end{itemize}
+
+Vì vậy dữ liệu không cần làm sạch thêm.
+
+\textbf{Outlier:} theo quy tắc IQR, \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} có 5.23\% giá trị vượt ngưỡng trên, \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} có 0.67\% và \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} có 0.68\%. Đây là các giá trị hợp lệ trong miền của biến, nên nhóm giữ lại và không xóa tự động.
+
+\textbf{Loại cột đầu vào:} Nhóm không dùng bốn cột sau làm dữ liệu đầu vào của mô hình.
+
+\begin{table}[!htbp]
+\caption{Các cột bị loại khỏi dữ liệu đầu vào}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.900\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.100\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Cột} & \textbf{Lý do} \\
+\midrule
+\texttt{Student\_\allowbreak{}ID} & Chỉ là định danh \\
+\texttt{GPA\_\allowbreak{}Change} & Bằng \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} trừ \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA}, tức suy ra trực tiếp từ target \\
+\texttt{Skill\_\allowbreak{}Retention\_\allowbreak{}Score} & Đo sau học kỳ, không có sẵn lúc dự đoán \\
+\texttt{Burnout\_\allowbreak{}Risk\_\allowbreak{}Level} & Đo sau học kỳ, không có sẵn lúc dự đoán \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+EDA còn ghi nhận rằng thời điểm đo của nhóm D chưa được xác minh. Riêng \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} có rủi ro rò rỉ cao, vì mức lo âu khi thi chưa tồn tại nếu dự đoán trước kỳ thi. Vì lý do này, một số mô hình làm thêm bản bỏ biến \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} hoặc bỏ cả nhóm D (ablation) để so sánh.
+
+\textbf{Chia tập:} dữ liệu chia 70/15/15 thành 35,000 train / 7,500 validation / 7,500 test, seed 42. Cả 6 mô hình dùng chung một split, phân tầng theo 10 khoảng phân vị của \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} để phân phối GPA giữa ba tập tương đương nhau. Test chỉ dùng một lần sau khi đã chốt mô hình.
+
+EDA mô tả ban đầu dùng bản chia ngẫu nhiên theo dòng (\href{https://github.com/THANForeigner/ML-24KHMT2-Lab01/blob/77064f5452c2970b9748d640153d192aa8a7cab0/reports/run_metadata.json}{metadata EDA}).
+Nhóm dùng cùng cách chia dữ liệu theo khoảng GPA để huấn luyện sáu mô hình và thử xem việc kết hợp từng cặp biến có giúp dự đoán GPA tốt hơn (\href{https://github.com/THANForeigner/ML-24KHMT2-Lab01/blob/77064f5452c2970b9748d640153d192aa8a7cab0/data/metadata.json}{metadata bản chia chuẩn}).
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.29\textheight,keepaspectratio]{../reports/figures/F55_sample_counts_across_splits.png}
+\caption{Số hồ sơ theo tập dữ liệu.
+Trong 50,000 hồ sơ, 35,000 thuộc tập train để huấn luyện, 7,500 thuộc validation để đối chiếu cấu hình và 7,500 thuộc test để đánh giá cuối cùng.
+Cột excluded cho biết không có hồ sơ nào bị loại khi chia tập.}\label{fig:1}
+\end{figure}
+
+\textbf{Mã hóa và chuẩn hóa:} mọi bước học tham số đều fit trên train, bên trong \texttt{Pipeline}, để không rò rỉ sang validation và test:
+
+\begin{itemize}
+\item \textbf{Biến định danh:} One-Hot Encoding, dùng mức đầu tiên làm mốc so sánh (reference category).
+\item \textbf{Biến số:} chuẩn hóa \texttt{StandardScaler} với các mô hình có phạt hệ số (Ridge, Polynomial, Elastic Net); chỉ centering hoặc giữ đơn vị gốc với các mô hình OLS để dễ đọc hệ số.
+\item \textbf{Biến thứ bậc} (\texttt{Year\_\allowbreak{}of\_\allowbreak{}Study}, \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency}, \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams}): mã hóa one-hot, trừ Simple M05 (giữ như số) và \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency}, \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} của Piecewise (dùng như điểm số, mục \ref{sec:3.4}).
+\end{itemize}
+
+\subsection{Trực quan hóa}\label{sec:2.4}
+
+\textbf{Phân phối các biến số:} \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} lệch phải rõ (skewness 1.61): đa số sinh viên dùng dưới 12 giờ/tuần (Q3 = 11.73), nhưng có đuôi dài tới 40 giờ. Các biến còn lại gần đối xứng.
+
+\begin{figure*}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.47\textheight,keepaspectratio]{../reports/figures/F06_numerical_histograms.png}
+\caption{Phân phối năm biến số trên 35,000 dòng train của EDA.
+Mỗi cột đếm số hồ sơ trong một khoảng giá trị.
+\texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} tập trung ở mức thấp và có đuôi phải dài, còn \texttt{Skill\_\allowbreak{}Retention\_\allowbreak{}Score} xuất hiện để mô tả dữ liệu và được loại khỏi đầu vào dự đoán GPA.}\label{fig:2}
+\end{figure*}
+
+\textbf{Phân phối target:} \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} lệch trái (skewness -0.69), với nhiều mẫu đạt điểm tối đa 4.0.
+Trên train của bản chia chuẩn, 3,369 dòng (9.63\%) có GPA đúng bằng 4.0.
+Mô hình hồi quy tuyến tính có thể dự đoán vượt 4.0, nên nhóm đánh giá thêm cách cắt (clip) dự đoán về miền [0, 4].
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.29\textheight,keepaspectratio]{../reports/figures/F12_post_gpa_distribution.png}
+\caption{Phân phối \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} trên tập train của EDA.
+Trục ngang là các khoảng GPA cuối kỳ và trục dọc là số hồ sơ trong mỗi khoảng.
+Cột sát 4.0 cao rõ rệt, cho thấy nhiều quan sát tập trung gần mức GPA tối đa.}\label{fig:3}
+\end{figure}
+
+\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} và \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA}: hai biến có quan hệ gần tuyến tính, các điểm bám sát đường chéo.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.29\textheight,keepaspectratio]{../reports/figures/F16_pre_vs_post_gpa_with_identity_line.png}
+\caption{GPA đầu kỳ và cuối kỳ trên tập train của EDA.
+Màu sáng hơn tương ứng với nhiều hồ sơ hơn trong mỗi ô lục giác, còn đường đứt nét đánh dấu hai GPA bằng nhau.
+Dải điểm đi lên cho thấy sinh viên có GPA đầu kỳ cao thường có GPA cuối kỳ cao.}\label{fig:4}
+\end{figure}
+
+\textbf{Tương quan với target:} \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} có tương quan cao nhất (Pearson 0.926, Spearman 0.916). Biến thứ hai là \texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} (Pearson 0.134). Các biến về AI có tương quan rất nhỏ: \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} -0.019, \texttt{Tool\_\allowbreak{}Diversity} 0.026, \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} -0.009 (Spearman).
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.29\textheight,keepaspectratio]{../reports/figures/F22_feature_correlation_with_post_gpa.png}
+\caption{Tương quan Pearson của bốn biến số với \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} trên tập train của EDA.
+Thanh kéo sang phải hoặc trái lần lượt biểu thị tương quan dương hoặc âm.
+\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} có tương quan mạnh nhất (0.926), còn tương quan của \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} gần 0 (-0.019).}\label{fig:5}
+\end{figure}
+
+\textbf{\texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} và GPA:} gần như không có liên hệ tuyến tính đơn lẻ (Spearman 0.008).
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.29\textheight,keepaspectratio]{../reports/figures/F24_ai_hours_vs_gpa_linear_and_binned_trend.png}
+\caption{Số giờ GenAI mỗi tuần và GPA cuối kỳ trên tập train của EDA.
+Các chấm xanh là 5,000 hồ sơ mẫu, đường đen là đường hồi quy tuyến tính trên toàn bộ train và các chấm cam là trung bình theo nhóm phân vị giờ.
+Đường đen gần như nằm ngang khi gộp tất cả hồ sơ.}\label{fig:6}
+\end{figure}
+
+\Needspace{4\baselineskip}
+\textbf{GPA theo \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} và \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}:}
+
+\begin{itemize}
+\item \textbf{Theo \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}:} nhóm \texttt{Debugging/\allowbreak{}Troubleshooting} có GPA trung bình cao nhất (3.397), nhóm \texttt{Direct\_\allowbreak{}Answer\_\allowbreak{}Generation} thấp nhất (3.294).
+\item \textbf{Theo \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}:} nhóm Advanced cao hơn (3.388) so với Beginner (3.337) và Intermediate (3.333).
+\end{itemize}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.29\textheight,keepaspectratio]{../reports/figures/F27_post_gpa_by_primary_use_case.png}
+\caption{Phân phối GPA cuối kỳ theo \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} trên tập train của EDA.
+Đường giữa mỗi hộp là trung vị và phần hộp chứa 50\% quan sát ở giữa.
+Nhóm \texttt{Debugging/\allowbreak{}Troubleshooting} có trung vị cao hơn nhóm \texttt{Direct\_\allowbreak{}Answer\_\allowbreak{}Generation}, nhưng các khoảng giữa của hai nhóm chồng lấn đáng kể.}\label{fig:7}
+\end{figure}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.29\textheight,keepaspectratio]{../reports/figures/F28_post_gpa_by_prompt_skill.png}
+\caption{Phân phối GPA cuối kỳ theo \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} trên tập train của EDA.
+Mỗi hộp cho thấy trung vị và khoảng chứa 50\% quan sát ở giữa.
+Trung vị của nhóm Advanced cao hơn nhẹ, còn phân phối của ba nhóm chồng lấn nhiều.}\label{fig:8}
+\end{figure}
+
+\textbf{Tổ hợp \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} × \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}:} Heatmap cho thấy chênh lệch GPA giữa các mức \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} không giống nhau ở mọi \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}. Đây là gợi ý để thử các thành phần tương tác ở mục \ref{sec:3}.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.29\textheight,keepaspectratio]{../reports/figures/F36_use_case_and_prompt_skill_heatmap.png}
+\caption{GPA cuối kỳ trung bình theo tổ hợp \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} và \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} trên tập train của EDA.
+Mỗi ô ghi GPA trung bình và số hồ sơ, màu sáng biểu thị GPA cao hơn.
+Ô \texttt{Debugging/\allowbreak{}Troubleshooting} kết hợp Advanced có trung bình cao nhất (3.517, với 2,619 hồ sơ).}\label{fig:9}
+\end{figure}
+
+\textbf{Đa cộng tuyến:} VIF lớn nhất chỉ 2.77 (\texttt{Major\_\allowbreak{}Category\_\allowbreak{}STEM}), condition number sau chuẩn hóa là 4.32, tức đa cộng tuyến giữa các biến gốc thấp.
+
+\begin{figure*}[!tbp]
+\centering
+\includegraphics[width=0.49\linewidth,height=0.37\textheight,keepaspectratio]{../reports/figures/F41_vif_comparison.png}
+\caption{VIF của các cột đầu vào sau mã hóa trên tập train của EDA.
+Hai đường đứt nét ở 5 và 10 là các ngưỡng tham khảo để xem xét đa cộng tuyến.
+VIF cao nhất là 2.77 ở cột biểu diễn nhóm ngành STEM, thấp hơn cả hai ngưỡng.}\label{fig:10}
+\end{figure*}
+
+Nhóm ưu tiên thử các cặp tương tác với \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours}, \texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} và \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} vì đây là ba biến chính của hai câu hỏi nghiên cứu.
+Mỗi biến trong ba biến này được ghép lần lượt với \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}, \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}, \texttt{Major\_\allowbreak{}Category}, \texttt{Year\_\allowbreak{}of\_\allowbreak{}Study}, \texttt{Paid\_\allowbreak{}Subscription}, \texttt{Tool\_\allowbreak{}Diversity}, \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} và \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams}.
+Cặp \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} × \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} được thêm để khảo sát chênh lệch GPA giữa các tổ hợp nhóm, đưa tổng số lên 25 cặp.
+Nhóm thử thêm lần lượt từng cặp vào mô hình hồi quy có 12 biến gốc để xem sai số dự đoán giảm bao nhiêu.
+Nhóm gọi bước thử từng cặp rồi xếp hạng theo mức giảm CV RMSE (\ensuremath{\Delta}RMSE) là sàng lọc tương tác.
+Trước khi thêm cặp nào, CV RMSE trên train khoảng 0.1601.
+Bảng~\ref{tab:interaction-screening} trình bày năm cặp đứng đầu.
+\href{https://github.com/THANForeigner/ML-24KHMT2-Lab01/blob/77064f5452c2970b9748d640153d192aa8a7cab0/reports/tables/systematic_interaction_screening.csv}{Danh sách và kết quả của cả 25 cặp}.
+
+\begin{table}[!htbp]
+\caption{Sàng lọc tương tác bậc hai trên tập train}\label{tab:interaction-screening}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=1.880\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.680\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.680\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.760\hsize\linewidth=\hsize\raggedleft\arraybackslash}X@{}}
+\toprule
+\textbf{Cặp tương tác} & \textbf{CV RMSE} & \textbf{\ensuremath{\Delta}RMSE} & \textbf{p-value} \\
+\midrule
+\texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} × \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} & 0.15379 & 0.00630 & < 0.001 \\
+\texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} × \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} & 0.15690 & 0.00320 & < 0.001 \\
+\texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} × \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} & 0.15957 & 0.00053 & < 0.001 \\
+\texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} × \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} & 0.15985 & 0.00025 & < 0.001 \\
+\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} × \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} & 0.16001 & 0.00008 & < 0.001 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Chỉ hai cặp giảm RMSE rõ: \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} × \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} (0.0063) và \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} × \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} (0.0032).
+Cặp thứ ba giảm khoảng 0.00053.
+Các cặp từ hạng tư trở xuống giảm dưới 0.00025 hoặc làm tăng sai số.
+Có 9/25 cặp đạt p < 0.001 theo kiểm định F lồng nhau trên train.
+Nhóm dùng \ensuremath{\Delta}RMSE để đánh giá mức cải thiện dự đoán và xét từng cặp theo giả thuyết nghiên cứu ở mục \ref{sec:3}.
+
+\subsection{Các bước tiền xử lý và tạo đặc trưng}\label{sec:2.5}
+
+Các mô hình dùng chung 12 biến gốc.
+Tùy mô hình, quy trình xử lý áp dụng các bước trong bốn nhóm E0 - E3.
+E0 chuẩn bị các biến sẵn có cho mô hình, còn E1 - E3 tạo thêm cột, chẳng hạn bình phương của \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} sau centering.
+Quy trình học các tham số xử lý trên tập train hoặc trên phần huấn luyện của từng fold.
+Người dùng app chỉ cần nhập 12 biến gốc.
+
+\textbf{Đầu vào thô dùng chung:} 12 biến thuộc nhóm A + B + C + D (mục \ref{sec:1}). Nhóm D là nhóm ablation: \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} có rủi ro rò rỉ cao về thời điểm đo, nên các mô hình làm thêm bản bỏ \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} (hoặc bỏ cả nhóm D) cho trường hợp biến này chưa có lúc dự đoán.
+
+\Needspace{4\baselineskip}
+\textbf{Ký hiệu:}
+
+\begin{itemize}
+\item H = \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours}, P = \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA}, S = \texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours}.
+\item Hc = H - mean\_\allowbreak{}train(H); Pc, Sc định nghĩa tương tự (centering bằng mean của train).
+\item U gồm 4 cột 0/1 của \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}, với \texttt{Copywriting/\allowbreak{}Drafting} là nhóm làm mốc so sánh.
+  K gồm 2 cột 0/1 của \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}, với \texttt{Advanced} là nhóm làm mốc so sánh.
+\end{itemize}
+
+\begin{table*}[!tp]
+\caption{Các nhóm tiền xử lý và tạo đặc trưng}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.760\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.520\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.480\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=1.240\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Nhóm} & \textbf{Đặc trưng} & \textbf{Số term thêm} & \textbf{Cơ sở từ EDA} \\
+\midrule
+\textbf{E0 - Tiền xử lý chung} & Chọn cột; One-Hot Encoding bỏ cột của nhóm làm mốc so sánh; centering biến liên tục; \texttt{StandardScaler} với mô hình có phạt hệ số. Fit trên train/CV. & 0 (12 biến gốc thành 39 term) & Ma trận thiết kế full rank 40/40, VIF lớn nhất 2.77 \\
+\textbf{E1 - Polynomial} & Hc², Pc², Hc³ & 1 - 3 & Mean GPA Change theo 4 nhóm \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} tăng rồi giảm. Thêm riêng Hc² vào OLS 12 biến gốc giảm RMSE validation Raw từ 0.16021 xuống 0.15955. \\
+\textbf{E2 - Interaction} & Hc × K (2), Hc × U (4), U × K (8), tổng 14 term; thêm Hc × Pc, Hc × Sc (2 term) & 14 - 16 & GPA trung bình khác nhau theo \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}, \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} và theo tổ hợp của hai biến; xu hướng theo \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} khác nhau giữa các nhóm; bảng sàng lọc ở mục \ref{sec:2.4} \\
+\textbf{E3 - Piecewise / Spline} & Hinge max(0, H - k) với knot k = 2.39, 5.78, 11.73 giờ (phân vị 25/50/75\% của train); hinge max(0, P - kP) với kP chọn bằng CV & 3 (+1) & 4 nhóm \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} cân bằng số mẫu, mean GPA Change khác nhau giữa các nhóm; H lệch phải, skewness 1.61 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Bảng~\ref{tab:feature-conventions} trình bày các quy ước tạo đặc trưng và lý do áp dụng.
+\begin{table*}[!tp]
+\caption{Quy ước tạo đặc trưng}\label{tab:feature-conventions}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.660\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.340\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Quy ước} & \textbf{Căn cứ} \\
+\midrule
+Không đưa H thô cùng Hc vào mô hình có intercept & Hc = H - hằng số, nên cột Hc là tổ hợp tuyến tính của cột H và cột 1; ma trận thiết kế mất full rank. \\
+Không tạo lũy thừa trên cột dummy & Với d $\in$ \{0, 1\} thì d² = d, cột mới trùng cột cũ. \\
+Không dùng Total\_\allowbreak{}Study\_\allowbreak{}Hours = H + S cùng H và S; không tạo AI\_\allowbreak{}Study\_\allowbreak{}Ratio & Total là tổ hợp tuyến tính chính xác của H và S. Thay H, S bằng Total thì ép hai biến cùng hệ số, trái với dữ liệu: S là +0.0137 GPA/giờ, còn độ dốc của H đổi dấu theo \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} (mục \ref{sec:4.4}). AI\_\allowbreak{}Study\_\allowbreak{}Ratio không được thử vì EDA không gợi ý giả thuyết cho nó. \\
+Giữ cột riêng của từng biến khi thêm tương tác hoặc bậc cao & Tính phân cấp \cite[§3.3.2]{ref3}: thiếu cột riêng của từng biến thì hệ số tương tác phụ thuộc nhóm được chọn làm mốc so sánh. Elastic Net giữ 5 term tương tác mà bỏ cột riêng tương ứng, nên hệ số EN3 cần đọc thận trọng ở các term này. \\
+Biến thứ bậc (\texttt{Year\_\allowbreak{}of\_\allowbreak{}Study}, \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency}, \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams}) mã hóa one-hot, không nhân như số & F-test (mô hình điểm số lồng trong one-hot) bác bỏ giả định các mức cách đều: \texttt{Year\_\allowbreak{}of\_\allowbreak{}Study} F = 81.7 (p = 1.2e-52), \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} F = 4.30 (p = 3.5e-5), \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} F = 3.43 (p = 6.0e-4). \\
+Không loại biến chỉ vì tương quan biên thấp & \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} có Pearson -0.019 với target, nhưng nhóm term H × U có partial R² 0.078, lớn nhất trong các nhóm term ở bảng F-test (mục \ref{sec:4.3}). \\
+Centering biến liên tục & Centering không đổi dự đoán hay độ khớp. Nó giảm tương quan giữa Hc và Hc² (VIF cặp 7.83 \ensuremath{\rightarrow} 2.33) nhưng không đổi đa cộng tuyến của cả mô hình. Lý do dùng: hệ số của cột riêng đọc được là độ dốc tại \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} trung bình của train. \\
+Chọn mô hình ít term hơn khi sai số tương đương & Quy tắc 1-SE (Bảng~\ref{tab:glossary}). \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{table*}[!tp]
+\caption{Nhóm đặc trưng từng mô hình dùng}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.50\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.74\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.02\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.12\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.62\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Mô hình} & \textbf{E0} & \textbf{E1} & \textbf{E2} & \textbf{E3} \\
+\midrule
+Simple LR & Không (dùng trực tiếp một cột dữ liệu) & Không & Không & Không \\
+Ridge & Có & Hc² & 14 term & Không \\
+Interaction & Có (chỉ centering, không scale) & Không & 14 term (I1 - I3), 2 term (I4) & Không \\
+Piecewise & Có & Không & H và các hinge × U (S4), U × K (S6) & 3 hinge \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} (S2), hinge \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} (S3), hinge \texttt{Tool\_\allowbreak{}Diversity}, \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency}, \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} (S5) \\
+Polynomial & Có & Đa thức bậc 1 - 6 trên 4 biến liên tục (mục \ref{sec:3.5}) & Không & Không \\
+Elastic Net & Có & Hc² (EN2) & 14 term (EN3) & Không \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+
+\section{Thiết kế mô hình}\label{sec:3}
+
+Sáu mô hình cùng giải một bài toán (mục \ref{sec:1}) và dùng chung split ở mục \ref{sec:2.3}.
+Chúng khác nhau ở giả thuyết về dạng hàm số: đơn biến (Simple), có phạt L2 (Ridge), có tương tác (Interaction), từng đoạn (Piecewise), đa thức (Polynomial) và chọn biến thưa (Elastic Net).
+Cả sáu đều tuyến tính theo hệ số hồi quy.
+Interaction và Elastic Net chọn cấu hình bằng 5-fold CV trên train và quy tắc 1-SE (Bảng~\ref{tab:glossary}).
+Ridge dùng quy tắc 1-SE trên validation để chọn \ensuremath{\alpha} và ưu tiên hệ số ổn định.
+Piecewise và Polynomial ưu tiên sai số nhỏ nhất trong dãy cấu hình khảo sát.
+Piecewise chọn S6 theo CV RMSE thấp nhất và đối chiếu thứ hạng trên validation.
+Polynomial chọn theo MSE validation thấp nhất khi so sánh các bậc và các cách phạt.
+Với Simple, Ridge, Piecewise và Polynomial, kết quả validation tham gia chọn hoặc đối chiếu cấu hình, nên test cung cấp ước lượng hiệu năng độc lập sau khi cấu hình đã chốt.
+\textbf{Đánh giá trên test:} Nhóm chốt cấu hình trước, rồi mới dùng tập test để đo sai số.
+
+\textbf{Đọc kết quả so sánh:} Kiểm định F lồng nhau dùng tập train, theo James và cộng sự \cite[§3.2.2]{ref3}.
+Xem kết quả ở mục \ref{sec:4.3} và định nghĩa trong Bảng~\ref{tab:glossary}.
+Với 35,000 mẫu, giá trị p có thể nhỏ ngay cả khi mức cải thiện rất nhỏ.
+Partial R² cho biết tỉ lệ sai số bình phương còn lại trên train mà nhóm đặc trưng mới giải thích được.
+\ensuremath{\Delta}CV RMSE cho biết sai số dự đoán giảm bao nhiêu qua kiểm tra chéo.
+Ví dụ, chênh lệch 0.0001 điểm GPA chỉ bằng 0.0025\% thang [0, 4] và nhỏ hơn nhiều so với sai số chuẩn của RMSE qua 5 fold (khoảng 0.0009).
+Nhóm xem hai mô hình có mức sai số gần nhau khi chênh lệch nhỏ như vậy.
+
+Với $n$ mẫu huấn luyện, mỗi mô hình dự đoán $\hat y_i=\beta_0+x_i^\top\beta$, trong đó $x_i$ chứa các đặc trưng sau tiền xử lý.
+Gọi $\mathrm{RSS}=\sum_{i=1}^{n}(y_i-\hat y_i)^2$.
+Các estimator của scikit-learn \cite{ref2} tối thiểu hóa các hàm mục tiêu sau và để hệ số chặn $\beta_0$ ngoài phần phạt.
+
+\[
+\begin{aligned}
+\mathrm{OLS}:\quad & \mathrm{RSS},\\
+\mathrm{Ridge}:\quad & \mathrm{RSS}+\alpha\lVert\beta\rVert_2^2,\\
+\mathrm{Elastic\ Net}:\quad & \frac{\mathrm{RSS}}{2n}
+  +\alpha\rho\lVert\beta\rVert_1
+  +\frac{\alpha(1-\rho)}{2}\lVert\beta\rVert_2^2.
+\end{aligned}
+\]
+
+$\alpha$ điều chỉnh cường độ phạt, còn $\rho$ là \texttt{l1\_\allowbreak{}ratio} của Elastic Net.
+Khi $\rho=1$, Elastic Net trở thành Lasso.
+Các thư viện hỗ trợ phân tích, trực quan hóa và lưu pipeline được liệt kê ở \cite{ref7}.
+
+\begin{table*}[!tp]
+\caption{Thiết kế và lựa chọn sáu mô hình}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.750\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.950\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.500\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.950\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.850\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Vai trò trong đánh giá} & \textbf{Biến thể đã thử} & \textbf{Cách chọn} & \textbf{Mô hình chọn} \\
+\midrule
+Simple LR & RQ1: riêng \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} giải thích được bao nhiêu & M01 - M05, mỗi mô hình 1 biến; không clip và có clip [0, 4] & Validation RMSE & M03 (\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA}) \\
+Ridge & So sánh sai số với OLS trên cùng 54 term và đánh giá độ ổn định của hệ số & E0 + E1 + E2 (54 term, có \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams}), 50 giá trị \ensuremath{\alpha} & Quy tắc 1-SE trên validation & \ensuremath{\alpha} = 268.3 \\
+Interaction & RQ2: phụ thuộc \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}, \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} & I0 - I4: thêm dần các tương tác & CV RMSE (sau clip); quy tắc 1-SE & I3 (53 term) \\
+Piecewise & Phi tuyến theo \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} (RQ2) & S0 - S6 thêm dần hinge và tương tác, gồm hai cách dự đoán của S6 (Raw và Clipped) & CV RMSE thấp nhất, đối chiếu trên validation & S6 (56 term) \\
+Polynomial & RQ2: phi tuyến & Bậc 1 - 6 × OLS / Ridge / Lasso; không có nhóm D và có nhóm D & Validation MSE thấp nhất & Lasso \ensuremath{\alpha} = 0.0001, bậc 4, có nhóm D \\
+Elastic Net & RQ1, RQ2: term nào có đóng góp có điều kiện & EN1 - EN3; lưới \ensuremath{\alpha} × l1\_\allowbreak{}ratio & 5-fold CV; quy tắc 1-SE & EN3, \ensuremath{\alpha} = 0.001, l1\_\allowbreak{}ratio = 1.0 (Lasso) \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Simple Linear Regression}\label{sec:3.1}
+
+\noindent \textbf{Ý tưởng:} mỗi mô hình chỉ dùng một biến gốc, làm baseline dễ giải thích cho câu hỏi “một biến riêng lẻ giải thích được bao nhiêu biến thiên của GPA”.
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Cơ sở từ EDA:}
+\begin{itemize}
+\item \textbf{Quan sát:} \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} tương quan rất mạnh với target (Pearson 0.926, Spearman 0.916) và là biến duy nhất chắc chắn có trước học kỳ. Các biến về AI có tương quan biên gần 0: \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} (Pearson -0.019), \texttt{Tool\_\allowbreak{}Diversity} (0.026), \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} (Spearman -0.009).
+\item \textbf{Kết quả:} Trên validation của bản chia chuẩn, Simple M03 đạt RMSE Raw 0.18687, so với 0.49743 khi luôn đoán bằng mean train và 0.27717 khi dùng \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} làm dự đoán.
+  Vì vậy mô hình một biến là baseline hợp lý.
+\end{itemize}
+
+\noindent \textbf{Đặc trưng:} Mỗi biến thể đọc đúng một cột trong bộ dữ liệu và dùng trực tiếp giá trị đó.
+  Ví dụ, M01 nhận số giờ mỗi tuần và M03 nhận điểm GPA đầu kỳ trên thang 0 - 4.
+  Năm biến thể lần lượt dùng \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} (M01), \texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} (M02), \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} (M03), \texttt{Tool\_\allowbreak{}Diversity} (M04) và \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} (M05).
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Biến thể và cách chọn:} mỗi mô hình có bản không clip và bản cắt dự đoán về [0, 4]; clip chỉ áp dụng sau khi dự đoán nên hai bản cùng hệ số. Fit OLS trên train, đánh giá bằng 5-fold CV và validation, chọn RMSE validation thấp nhất.
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Mô hình chọn:} M03 (\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA}) ở cả hai bản.
+
+\subsection{Ridge Regression}\label{sec:3.2}
+
+\noindent \textbf{Ý tưởng:} thêm phạt L2 vào OLS đa biến để co hệ số, kiểm tra xem hệ số của các term tương quan và các mức hiếm có ổn định hơn mà RMSE không kém OLS quá 1 SE hay không. Có 5 mức có dưới 1,000 mẫu, ít nhất là \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} = 10 với 138 mẫu.
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Cơ sở từ EDA:}
+\begin{itemize}
+\item \textbf{Quan sát:} 12 biến gốc có VIF lớn nhất 2.77. Ma trận 54 term (thêm Hc² và 14 tương tác) có VIF lớn nhất 9.57 và 7 term có VIF trên 5.
+\item \textbf{Giả thuyết và phép thử:} phạt L2 giảm độ dao động của hệ số. So sánh Ridge với OLS trên cùng 54 term; bootstrap 200 lần trên train để đo SD của hệ số.
+\item \textbf{Kết quả:} giả thuyết đúng một nửa. SD giảm ở 53/54 hệ số (8 term U × K giảm 42 - 48\%, \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} = 10 giảm 71\%), nhưng RMSE validation kém OLS 0.00101 (SE ghép cặp 0.00015). Nhóm dùng Ridge để diễn giải hệ số (mục \ref{sec:4.4}) và trong app vì hệ số ổn định hơn.
+\end{itemize}
+
+\noindent \textbf{Đặc trưng:} Từ 12 biến gốc, gồm cả \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams}, Ridge có 39 cột của từng biến sau mã hóa và tiền xử lý.
+  Nhóm thêm Hc² và 14 cột tương tác (Hc × U, Hc × K, U × K), nâng tổng số lên 54.
+  Ridge dùng \texttt{StandardScaler} cho các cột có giá trị ngoài 0 và 1.
+  Các cột 0/1 giữ nguyên.
+  Elastic Net chuẩn hóa cả 54 cột (mục \ref{sec:3.6}).
+  Mức 10 của \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} chỉ xuất hiện ở 138 trong 35,000 mẫu, nên cột 0/1 này ít thay đổi và có độ lệch chuẩn khoảng 0.063.
+  Ở cùng $\alpha$, Ridge kéo hệ số của cột hiếm về gần 0 mạnh hơn so với khi chuẩn hóa cùng cột.
+  Cụ thể, với cùng mức thay đổi GPA dự đoán trên một độ lệch chuẩn của cột, phần phạt L2 lớn hơn $1/\sigma^2$ lần, với $\sigma$ là độ lệch chuẩn của cột.
+  Điều này góp phần giải thích vì sao độ lệch chuẩn của hệ số qua 200 lần bootstrap giảm 71\% ở mức 10.
+  Cả Ridge và EN3 dùng cùng 54 cột, không thêm Pc².
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Biến thể và cách chọn:} quét 50 giá trị \ensuremath{\alpha} theo thang log từ 0.01 đến 100,000, ước lượng SE của RMSE bằng 500 lần bootstrap trên validation. Chọn \ensuremath{\alpha} lớn nhất có RMSE không vượt RMSE nhỏ nhất cộng 1 SE.
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Mô hình chọn:} \ensuremath{\alpha} = 268.3, fit trên train, có clip 4.0; đây cũng là mô hình dùng trong app.
+
+\subsection{Interaction Linear Regression}\label{sec:3.3}
+
+\noindent \textbf{Ý tưởng:} cùng \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} nhưng GPA dự đoán có thể khác nhau tùy mục đích sử dụng và kỹ năng prompt. Thành phần tương tác cho phép độ dốc theo \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} thay đổi giữa các nhóm.
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Cơ sở từ EDA:}
+\begin{itemize}
+\item \textbf{Quan sát:} GPA trung bình chênh tới 0.103 giữa các \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} và 0.055 giữa các mức \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}. Ở hình dưới, độ dốc theo \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} của nhóm Advanced dương, nhóm Beginner gần phẳng (trung bình chưa điều chỉnh theo biến khác). Bảng sàng lọc ở mục \ref{sec:2.4} cho thấy H × U và U × K giảm CV RMSE rõ nhất.
+\item \textbf{Giả thuyết:} độ dốc \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} khác nhau theo \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} (H × K); khác nhau theo \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} (H × U); chênh lệch giữa các \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} phụ thuộc \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} (U × K).
+\item \textbf{Phép thử:} thêm lần lượt I0 \ensuremath{\rightarrow} I4, so sánh CV ghép cặp trên cùng fold, chọn theo 1-SE; F-test lồng nhau cho từng bước.
+\item \textbf{Kết quả:} H × K giảm CV RMSE khoảng 0.00001 và có partial R² 0.0005, cho thấy mức cải thiện dự đoán rất nhỏ.
+  Nhóm giữ hai term H × K trong bộ đặc trưng ứng viên chung để trả lời trực tiếp RQ2 và ước lượng độ dốc theo \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} cho từng ô trong bảng 5 × 3 ở mục \ref{sec:4.4}.
+  H × \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} thêm chín term, giảm CV RMSE 0.00053 khi xét riêng và nằm ngoài giả thuyết về độ dốc theo \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} và \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}, nên nhóm dừng ở bước sàng lọc.
+  Chuỗi I0 - I4 đánh giá việc thêm H × K vào I0.
+  Đóng góp của H × K khi đã có các tương tác còn lại chưa được kiểm tra bằng một cấu hình I3 bỏ riêng cặp này.
+  H × U và U × K được giữ: CV giảm 0.0064 và 0.0032, cải thiện ở 5/5 fold, partial R² 0.078 và 0.042 (chi tiết ở mục \ref{sec:4.3}).
+  Khi đã có H × U, độ dốc giữa các mức \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} trong cùng \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} chỉ chênh tối đa 0.0008 GPA/giờ (mục \ref{sec:4.4}).
+\end{itemize}
+
+\noindent \textbf{Đặc trưng:} đủ 12 biến, one-hot, chỉ centering biến liên tục (không chia độ lệch chuẩn) để hệ số đọc theo GPA mỗi giờ. I1 - I3 thêm dần 14 term (Hc × K, Hc × U, U × K), I4 thêm Hc × Pc và Hc × Sc. Không dùng Hc² hay hinge, để tách riêng đóng góp của tương tác.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.29\textheight,keepaspectratio]{../reports/figures/F33_ai_hours_vs_gpa_by_prompt_skill.png}
+\caption{GPA cuối kỳ theo số giờ GenAI trong từng mức \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} trên tập train của EDA.
+Trong mỗi mức kỹ năng, các điểm biểu thị số giờ và GPA trung bình của từng nhóm phân vị riêng.
+Ba đường mô tả xu hướng quan sát được trước khi kiểm soát các biến khác.}\label{fig:11}
+\end{figure}
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Biến thể và cách chọn:}
+
+\begin{table}[!htbp]
+\caption{Các cấu hình Interaction}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.570\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.980\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.450\hsize\linewidth=\hsize\raggedleft\arraybackslash}X@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Thêm} & \textbf{Số term} \\
+\midrule
+I0 & Các cột riêng của từng biến & 39 \\
+I1 & H × K & 41 \\
+I2 & + H × U & 45 \\
+\textbf{I3} & + U × K & \textbf{53} \\
+I4 & + H × P, H × S & 55 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Dùng 5-fold CV trên train với dự đoán clip về [0, 4], chọn theo quy tắc 1-SE (SE \ensuremath{\approx} 0.0009). I4 có CV RMSE thấp nhất (0.147461); I3 (0.147486) nằm trong ngưỡng 1-SE và ít hơn 2 term. I3 so với I4 có paired t-test p = 0.18 và BIC thấp hơn (-133536 so với -133533). Hai bản ablation: I3 bỏ \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams}, I3 bỏ cả nhóm D.
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Mô hình chọn:} I3 (53 term).
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.29\textheight,keepaspectratio]{../outputs/interaction/runs/20261124_220945_a68cb6d/figures/05_cv_rmse.png}
+\caption{RMSE của I0 đến I4 qua 5 fold trên tập train, với dự đoán được cắt về [0, 4].
+Chiều cao cột là RMSE trung bình, còn vạch đen biểu thị một độ lệch chuẩn mỗi phía.
+Sai số giảm rõ từ I1 đến I3, sau đó gần như giữ nguyên ở I4.}\label{fig:12}
+\end{figure}
+
+\subsection{Piecewise Linear Regression}\label{sec:3.4}
+
+\noindent \textbf{Ý tưởng:} \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} lệch phải và điểm GPA tập trung nhiều ở mức tối đa 4.0, nên một đường thẳng duy nhất có thể không đủ. Mô hình dùng hinge max(0, x - k) để độ dốc đổi sau mỗi knot k, trong khi đường vẫn liên tục và mô hình vẫn tuyến tính theo hệ số.
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Cơ sở từ EDA:}
+\begin{itemize}
+\item \textbf{Quan sát:} mean GPA Change theo 4 nhóm \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} là 0.187, 0.205, 0.229, 0.189. \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} lệch phải (skewness 1.61); 9.63\% train có \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} = 4.0.
+\item \textbf{Giả thuyết:} độ dốc theo \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} đổi tại một số ngưỡng; độ dốc theo \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} đổi ở vùng GPA cao.
+\item \textbf{Phép thử:} S0 \ensuremath{\rightarrow} S6 trên cùng 5 fold, so sánh ghép cặp. Knot \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} đặt ở phân vị 25/50/75\% của train (2.39, 5.78, 11.73 giờ) để mỗi đoạn có khoảng 8,750 mẫu; mô hình không ước lượng vị trí knot. Knot \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} chọn bằng CV trong phân vị 50/75/90\%.
+\item \textbf{Kết quả:} phần cải thiện lớn nhất đến từ tương tác (\texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} × \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} giảm CV RMSE 0.0075, U × K giảm 0.0034). Hinge \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} chỉ giảm 0.0012 và 0.0002, nhưng ổn định ở 5/5 fold (chi tiết ở mục \ref{sec:4.3}).
+\end{itemize}
+
+\noindent \textbf{Đặc trưng:} đủ 12 biến, giữ đơn vị gốc, không scale. Ngành, \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}, \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}, \texttt{Year\_\allowbreak{}of\_\allowbreak{}Study} và \texttt{Institutional\_\allowbreak{}Policy} mã hóa one-hot. \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} và \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} dùng như điểm số (một hệ số mỗi biến, S5 thêm hinge cho hai biến này); đây là ngoại lệ so với quy ước one-hot ở mục \ref{sec:1} và \ref{sec:2.5}.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.29\textheight,keepaspectratio]{../reports/figures/F32_gpa_change_by_ai_usage_hours.png}
+\caption{Mức thay đổi GPA từ đầu đến cuối kỳ theo bốn nhóm giờ GenAI trên tập train của EDA.
+Mỗi điểm là mức thay đổi trung bình và vạch đứng là khoảng tin cậy 95\%.
+Nhóm thứ ba, dùng khoảng 5.8 đến 11.7 giờ mỗi tuần, tăng trung bình nhiều nhất (0.229 điểm GPA).}\label{fig:13}
+\end{figure}
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Biến thể và cách chọn:} mỗi bước xây trên bước trước.
+
+\begin{table}[!htbp]
+\caption{Các cấu hình Piecewise}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.570\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.980\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.450\hsize\linewidth=\hsize\raggedleft\arraybackslash}X@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Thêm} & \textbf{Số term} \\
+\midrule
+S0 & OLS baseline & 23 \\
+S1 & 1 hinge \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} tại median & 24 \\
+S2 & 3 hinge \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} tại phân vị 25/50/75\% (2.39 / 5.78 / 11.73 giờ) & 26 \\
+S3 & + 1 hinge \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA}, knot chọn bằng CV (phân vị 75\% = 3.52) & 27 \\
+S4 & + \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} và các hinge × \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} & 43 \\
+S5 & + hinge cho \texttt{Tool\_\allowbreak{}Diversity}, \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency}, \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} & 48 \\
+\textbf{S6} & + \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} × \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} & \textbf{56} \\
+S6 có clip & S6, clip dự đoán về [0, 4] (không fit lại) & 56 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Dùng 5-fold CV trên train, cùng fold cho mọi cấu hình, rồi đối chiếu với validation. S6 có CV và validation RMSE thấp nhất trong S0 - S6. S6 có clip dùng đúng mô hình S6, chỉ clip sau khi dự đoán, để tách tác động của clip khỏi tác động của đặc trưng.
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Mô hình chọn:} S6 (56 term), fit trên train, không clip; đây cũng là mô hình dùng trong app.
+
+\subsection{Polynomial Regression}\label{sec:3.5}
+
+\noindent \textbf{Ý tưởng:} bắt quan hệ phi tuyến bằng mở rộng đa thức, đồng thời khảo sát đánh đổi bias - variance khi tăng bậc.
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Cơ sở từ EDA:}
+\begin{itemize}
+\item \textbf{Quan sát:} Pearson giữa \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} và \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} là -0.019, nhưng mean GPA Change theo nhóm giờ tăng rồi giảm.
+  Thêm riêng Hc² vào OLS 12 biến gốc giảm RMSE validation Raw từ 0.16021 xuống 0.15955 trên bản chia ở mục \ref{sec:2.3}.
+  Có 9.63\% train đạt \texttt{Post\_\allowbreak{}Semester\_\allowbreak{}GPA} = 4.0.
+\item \textbf{Giả thuyết:} quan hệ với các biến liên tục có độ cong; tăng bậc giảm sai số đến khi phương sai lấn át.
+\item \textbf{Phép thử:} bậc 1 - 6 × OLS/Ridge/Lasso, chọn theo validation; F-test bỏ Hc² khỏi mô hình 54 term.
+\item \textbf{Kết quả:} giả thuyết đúng. Hc² có đóng góp có điều kiện nhỏ nhưng có thật (partial R² 0.011, mục \ref{sec:4.3}). Validation RMSE giảm đến bậc 4 (0.15636) rồi tăng ở bậc 5 - 6. Bậc 4 vẫn kém I3 (RMSE validation Raw 0.15069), có thể do mô hình đa thức không có tương tác với biến phân loại.
+\end{itemize}
+
+\noindent \textbf{Đặc trưng:} \texttt{PolynomialFeatures} bậc 1 - 6 trên 4 biến liên tục (\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA}, \texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours}, \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours}, \texttt{Tool\_\allowbreak{}Diversity}), gồm cả lũy thừa và tích chéo giữa chúng (ví dụ Pc × Hc, Hc² × Sc). Quy trình là chuẩn hóa, sinh đa thức, rồi chuẩn hóa lại; không áp dụng đa thức trên dummy. Ở bậc 4 có 69 term đa thức, cộng 34 cột dummy và \texttt{Paid\_\allowbreak{}Subscription} thành 104 đặc trưng. Vì vậy mô hình chọn chứa cả tương tác giữa các biến liên tục, không chỉ Hc² và Pc².
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Biến thể và cách chọn:} bậc 1 - 6, mỗi bậc thử OLS, Ridge và Lasso, trên hai tập biến: không có nhóm D (nhóm A + B + C, 10 biến) và có nhóm D (12 biến). 5-fold CV trên train đo RMSE trung bình; mô hình chọn là mô hình có validation MSE thấp nhất.
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Mô hình chọn:} Lasso \ensuremath{\alpha} = 0.0001, bậc 4, có nhóm D (104 đặc trưng sau mở rộng).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.56\linewidth,height=0.29\textheight,keepaspectratio]{../reports/figures/F53_linear_vs_polynomial_relationship.png}
+\caption{Đường hồi quy bậc 1 (xanh) và bậc 2 (cam) giữa số giờ GenAI và GPA cuối kỳ trên tập train của EDA.
+Các chấm đen là GPA trung bình theo nhóm phân vị giờ.
+Đường bậc 2 cong nhẹ và đi xuống ở mức giờ cao khi chỉ xét riêng biến số giờ GenAI.}\label{fig:14}
+\par\medskip
+\includegraphics[width=\linewidth,height=0.47\textheight,keepaspectratio]{../outputs/polynomial/figures/05_bias_variance_tradeoff.png}
+\caption{MSE của hồi quy đa thức theo bậc từ 1 đến 6.
+Hai ô lần lượt vẽ đường train và validation của Ridge đa thức khi bỏ và khi giữ nhóm biến tâm lý.
+MSE train giảm khi tăng bậc, còn MSE validation thấp nhất ở bậc 4 trong cả hai ô.}\label{fig:15}
+\end{figure*}
+
+\subsection{Elastic Net}\label{sec:3.6}
+
+Mô hình chọn có l1\_\allowbreak{}ratio = 1.0, nên thực chất là Lasso thuần (chỉ phạt L1), không trộn L1 và L2.
+
+\noindent \textbf{Ý tưởng:} kết hợp phạt L1 (đưa hệ số về 0, tức tự chọn biến) và L2 (co hệ số) để kiểm tra có giảm được số term mà vẫn giữ RMSE không. Khi thêm Hc² và các term tương tác, số cột tăng và các cột tương quan với nhau.
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Cơ sở từ EDA:}
+\begin{itemize}
+\item \textbf{Quan sát:} One-hot tạo 39 term, riêng \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} và \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} chiếm 18 (46.2\%). \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} có Pearson 0.926, các biến AI có tương quan biên gần 0.
+\item \textbf{Giả thuyết:} một phần trong 54 term không có đóng góp có điều kiện; phạt L1 loại được chúng mà CV RMSE không tăng quá 1 SE.
+\item \textbf{Phép thử:} lưới \ensuremath{\alpha} × l1\_\allowbreak{}ratio, chọn cấu hình thưa nhất trong 1 SE; đếm số fold chọn mỗi term.
+\item \textbf{Kết quả:} giả thuyết đúng. Mô hình chọn giữ 35/54 hệ số và nằm trong ngưỡng 1-SE; 26 term được chọn ở cả 5 fold, 11 term không fold nào chọn (ví dụ Hc × Beginner và các mức \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} 4, 5). F-test độc lập cho cùng kết luận với Tool\_\allowbreak{}Diversity (p = 0.90) và \texttt{Major\_\allowbreak{}Category} (p = 0.11).
+\end{itemize}
+
+\noindent \textbf{Đặc trưng:} tập ứng viên EN3 gồm E0, Hc² (EN2) và 14 term Hc × U, Hc × K, U × K, tổng 54 term. Đủ 12 biến, centering biến liên tục, rồi chuẩn hóa toàn bộ ma trận bằng \texttt{StandardScaler} fit trong từng fold. Các cột riêng của từng biến luôn nằm trong tập ứng viên; phạt L1 + L2 chọn từng cột đã mã hóa, không tự động loại cả nhóm biến. Tính phân cấp được kiểm tra sau khi chọn (mục \ref{sec:4.3}).
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Biến thể và cách chọn:}
+
+\begin{table}[!htbp]
+\caption{Các cấu hình Elastic Net}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.990\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.560\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.450\hsize\linewidth=\hsize\raggedleft\arraybackslash}X@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Thêm} & \textbf{Số term} \\
+\midrule
+EN1 & Các cột riêng của từng biến & 39 \\
+EN2 & EN1 + Hc² & 40 \\
+\textbf{EN3} & EN2 + H × U, H × K, U × K & \textbf{54} \\
+EN3 bỏ \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} & Ablation & 45 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Lưới \ensuremath{\alpha} $\in$ \{0.0001, 0.001, 0.01, 0.1, 1, 10\} × l1\_\allowbreak{}ratio $\in$ \{0.1, 0.5, 0.7, 0.9, 0.95, 0.99, 1.0\}, 5-fold CV trên train, chọn cấu hình thưa nhất có CV RMSE trong 1 SE của mức tốt nhất.
+CV tốt nhất là \ensuremath{\alpha} = 0.0001, l1\_\allowbreak{}ratio = 1.0 (CV RMSE 0.149642, 49/54 hệ số khác 0 khi fit trên toàn bộ train).
+Mô hình chọn là \ensuremath{\alpha} = 0.001 (CV RMSE 0.149782, 35/54 hệ số khác 0), nằm trong ngưỡng 1-SE (0.15052; SE 0.00088) và thưa hơn.
+Trong ngưỡng 1-SE, cấu hình có l1\_\allowbreak{}ratio = 1.0 giữ 35/54 hệ số, ít hơn cấu hình có l1\_\allowbreak{}ratio = 0.5 (39/54 hệ số ở cùng \ensuremath{\alpha} = 0.001).
+Cấu hình l1\_\allowbreak{}ratio = 0.5 có BIC thấp nhất trong ngưỡng (-132624 so với -132588), còn kiểm định t ghép cặp cho cấu hình được chọn có p = 0.039 so với cấu hình có CV RMSE thấp nhất.
+Nhóm báo cáo BIC và p để mô tả sự đánh đổi giữa độ khớp, sai số và độ thưa.
+Quyết định dựa trên số hệ số khác 0 nhỏ nhất trong ngưỡng 1-SE.
+
+\Needspace{3\baselineskip}
+\noindent \textbf{Mô hình chọn:} EN3, \ensuremath{\alpha} = 0.001, l1\_\allowbreak{}ratio = 1.0 (Lasso), 35/54 hệ số khác 0.
+
+\begin{figure*}[!tbp]
+\centering
+\includegraphics[width=0.72\linewidth,height=0.30\textheight,keepaspectratio]{../outputs/elastic_net/figures/05_hyperparameter_heatmap.png}
+\caption{RMSE trung bình qua 5 fold của Elastic Net EN3 trên tập train.
+Mỗi hàng là một mức phạt \ensuremath{\alpha}, mỗi cột là một tỷ trọng phạt L1 (\texttt{l1\_\allowbreak{}ratio}), và ô vàng biểu thị sai số thấp hơn ô tím.
+Mức phạt nhỏ cho sai số thấp nhất trong lưới khảo sát.}\label{fig:16}
+\end{figure*}
+
+\raggedbottom
+\section{Đánh giá và so sánh}\label{sec:4}
+
+Với $n$ mẫu trong tập đánh giá, $y_i$ là GPA thực tế, $\hat y_i$ là GPA dự đoán và $\bar y$ là GPA trung bình của tập đang xét.
+
+\[
+\begin{aligned}
+\mathrm{MAE} &= \frac{1}{n}\sum_{i=1}^{n}\lvert y_i-\hat y_i\rvert, \\
+\mathrm{MSE} &= \frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2,\\
+\mathrm{RMSE} &= \sqrt{\mathrm{MSE}}, \\
+R^2 &= 1-\frac{\sum_{i=1}^{n}(y_i-\hat y_i)^2}{\sum_{i=1}^{n}(y_i-\bar y)^2}.
+\end{aligned}
+\]
+
+MAE và RMSE cùng đơn vị với GPA, còn MSE tính theo bình phương điểm GPA.
+RMSE nhạy với sai số lớn hơn MAE.
+$R^2=1$ ứng với dự đoán hoàn hảo và $R^2=0$ ứng với sai số bình phương bằng dự đoán hằng $\bar y$.
+
+Cả sáu mô hình trong phần đánh giá này được fit riêng trên train (n = 35,000) và dùng chung validation và test.
+Script đánh giá fit lại Simple M03, Interaction I3, Polynomial và Elastic Net, đồng thời nạp hai pipeline Ridge và Piecewise đã fit trên train.
+Các bảng dùng dự đoán Raw (chưa cắt) để cùng điều kiện cho sáu mô hình.
+Cột cuối là RMSE sau khi cắt dự đoán về [0, 4] (Clipped).
+Các chỉ số được làm tròn đến năm chữ số thập phân từ kết quả đầy đủ trước khi xuất CSV.
+
+\subsection{So sánh trên validation (n = 7,500)}\label{sec:4.1}
+
+Piecewise S6 có RMSE thấp nhất trên validation ở cả hai cách tính trong Bảng~\ref{tab:validation}.
+
+\begin{table}[!htbp]
+\caption{So sánh trên validation (n = 7,500)}\label{tab:validation}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xrrrrr@{}}
+\toprule
+\textbf{Mô hình} & \textbf{MAE} & \textbf{MSE} & \textbf{RMSE} & \textbf{R²} & \textbf{\shortstack[r]{RMSE\\Clipped}} \\
+\midrule
+\textbf{Piecewise S6} & \textbf{0.11629} & \textbf{0.02134} & \textbf{0.14607} & \textbf{0.91378} & \textbf{0.14487} \\
+Elastic Net EN3 & 0.11947 & 0.02252 & 0.15008 & 0.90897 & 0.14725 \\
+Ridge, \ensuremath{\alpha} = 268.3 & 0.11979 & 0.02263 & 0.15043 & 0.90855 & 0.14788 \\
+Interaction I3 & 0.11992 & 0.02271 & 0.15069 & 0.90823 & 0.14758 \\
+Polynomial (Lasso \ensuremath{\alpha} = 0.0001, bậc 4) & 0.12206 & 0.02445 & 0.15636 & 0.90119 & 0.15603 \\
+Simple M03 & 0.14473 & 0.03492 & 0.18687 & 0.85887 & 0.18576 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Kết quả trên test (n = 7,500)}\label{sec:4.2}
+
+Bảng~\ref{tab:test} trình bày kết quả đánh giá trên tập test.
+
+\begin{table}[!htbp]
+\caption{Kết quả trên test (n = 7,500)}\label{tab:test}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xrrrrr@{}}
+\toprule
+\textbf{Mô hình} & \textbf{MAE} & \textbf{MSE} & \textbf{RMSE} & \textbf{R²} & \textbf{\shortstack[r]{RMSE\\Clipped}} \\
+\midrule
+\textbf{Piecewise S6} & \textbf{0.11548} & \textbf{0.02102} & \textbf{0.14497} & \textbf{0.91505} & \textbf{0.14362} \\
+Elastic Net EN3 & 0.11886 & 0.02226 & 0.14919 & 0.91003 & 0.14602 \\
+Ridge, \ensuremath{\alpha} = 268.3 & 0.11915 & 0.02234 & 0.14946 & 0.90970 & 0.14659 \\
+Interaction I3 & 0.11954 & 0.02253 & 0.15011 & 0.90892 & 0.14669 \\
+Polynomial (Lasso \ensuremath{\alpha} = 0.0001, bậc 4) & 0.12146 & 0.02416 & 0.15545 & 0.90232 & 0.15508 \\
+Simple M03 & 0.14438 & 0.03426 & 0.18509 & 0.86152 & 0.18393 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Trên test, số dự đoán Raw vượt 4.0 là 302 (4.03\%) với Piecewise S6, 447 (5.96\%) với Elastic Net EN3, 429 (5.72\%) với Ridge, 457 (6.09\%) với Interaction I3, 240 (3.20\%) với Polynomial và 357 (4.76\%) với Simple M03.
+
+\Needspace{4\baselineskip}
+\textbf{Nhận xét chung:}
+
+\begin{itemize}
+\item Cả 6 mô hình đều vượt xa mean baseline: RMSE Raw trên test giảm từ 0.49737 xuống còn 0.145 - 0.185.
+\item Thứ hạng Raw giống nhau trên validation và test: Piecewise S6, Elastic Net EN3, Ridge, Interaction I3, Polynomial, Simple M03.
+\item Piecewise S6 tốt nhất, hơn mô hình thứ hai khoảng 0.004 RMSE ở cả hai tập. Elastic Net, Ridge và Interaction I3 chênh nhau dưới 0.001 RMSE (validation 0.15008, 0.15043, 0.15069; test 0.14919, 0.14946, 0.15011), cùng cỡ SE của CV, nên coi là gần ngang nhau.
+\item Clip giảm RMSE validation từ 0.0003 (Polynomial) đến 0.0031 (Interaction I3). Sau clip, thứ tự giữa Elastic Net, Interaction I3 và Ridge đổi chỗ nhưng chênh lệch vẫn dưới 0.001, và Piecewise vẫn đứng đầu.
+\item RMSE test của mọi cấu hình đã chốt thấp hơn RMSE validation một chút trên bản chia này.
+\item Bốn mô hình đứng đầu đều có tương tác giữa \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} và \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}.
+\end{itemize}
+
+\subsection{So sánh trong từng mô hình}\label{sec:4.3}
+
+\textbf{Simple LR (validation, không clip)}\par
+\begin{table}[!htbp]
+\caption{So sánh các biến thể Simple LR}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.760\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.760\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.760\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.720\hsize\linewidth=\hsize\raggedleft\arraybackslash}X@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Biến} & \textbf{RMSE} & \textbf{R²} \\
+\midrule
+M01 & \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} & 0.49724 & 0.0008 \\
+M02 & \texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} & 0.49224 & 0.0208 \\
+\textbf{M03} & \textbf{\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA}} & \textbf{0.18687} & \textbf{0.8589} \\
+M04 & \texttt{Tool\_\allowbreak{}Diversity} & 0.49722 & 0.0009 \\
+M05 & \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} & 0.49740 & 0.0001 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Chỉ M03 giải thích được phần lớn biến thiên.
+Bốn mô hình còn lại gần như ngang mean baseline.
+Clip chỉ thay đổi M03, vì đây là mô hình duy nhất có dự đoán vượt 4.0 (364 dòng validation, 4.85\%).
+Clip giảm RMSE validation của M03 từ 0.18687 xuống 0.18576, và RMSE test giảm khoảng 0.62\%.
+
+\textbf{Ridge (54 term, có clip 4.0)}\par
+\begin{table}[!htbp]
+\caption{So sánh các cấu hình Ridge}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=1.920\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.720\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.900\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.780\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.900\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.780\hsize\linewidth=\hsize\raggedleft\arraybackslash}X@{}}
+\toprule
+\textbf{Mô hình} & \textbf{\ensuremath{\alpha}} & \textbf{Val RMSE} & \textbf{Val R²} & \textbf{Test RMSE} & \textbf{Test R²} \\
+\midrule
+OLS trên cùng 54 term & - & \textbf{0.14687} & \textbf{0.91283} & \textbf{0.14553} & \textbf{0.91439} \\
+\textbf{Ridge} & 268.3 & 0.14788 & 0.91162 & 0.14659 & 0.91314 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Chọn \ensuremath{\alpha}:} khi \ensuremath{\alpha} đi từ 0.01 đến 10, RMSE validation gần như không đổi (0.14687 - 0.14690) và bằng OLS; từ \ensuremath{\alpha} = 1000 RMSE tăng rõ (0.15089). Quy tắc 1-SE (SE = 0.00119, ngưỡng 0.14805) chọn \ensuremath{\alpha} = 268.3.
+\item Ridge không thắng OLS trên cùng tập đặc trưng: kém OLS 0.00101 trên validation (SE ghép cặp 0.00015) và 0.00106 trên test. Cải thiện đến từ đặc trưng chứ không phải từ phạt L2: OLS với 39 cột của từng biến sau mã hóa có RMSE validation 0.15773, thêm Hc² và 14 term tương tác giảm xuống 0.14687. Clip ở 4.0 có tác dụng lớn hơn việc chọn Ridge hay OLS: giảm RMSE validation của Ridge từ 0.15043 xuống 0.14788.
+\item \textbf{Hệ số ổn định hơn:} qua 200 lần bootstrap train, Ridge giảm SD ở 53/54 hệ số; 8 term U × K giảm 42 - 48\%, \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} = 10 giảm 71\%. Ma trận 54 term vẫn full rank, VIF lớn nhất 9.57.
+\end{itemize}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.29\textheight,keepaspectratio]{../outputs/ridge/figures/ridge_9_5_pred_vs_actual.png}
+\caption{GPA thực tế và GPA dự đoán của Ridge (\ensuremath{\alpha} = 268.3) trên tập test.
+Đường đỏ biểu thị dự đoán đúng, điểm nằm trên đường là trường hợp mô hình dự đoán thấp hơn thực tế.
+Đường xám đánh dấu mức 4.0, cũng là giới hạn trên của dự đoán sau khi cắt.}\label{fig:17}
+\end{figure}
+
+\textbf{Interaction (có clip)}\par
+\begin{table}[!htbp]
+\caption{Kết quả các cấu hình Interaction}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=1.040\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.960\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=1.000\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=1.000\hsize\linewidth=\hsize\raggedleft\arraybackslash}X@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{CV RMSE} & \textbf{Val RMSE} & \textbf{Val R²} \\
+\midrule
+I0 & 0.15768 & 0.15773 & 0.89945 \\
+I1 & 0.15767 & 0.15777 & 0.89941 \\
+I2 & 0.15115 & 0.15091 & 0.90796 \\
+\textbf{I3} & \textbf{0.14749} & \textbf{0.14758} & \textbf{0.91198} \\
+I4 & 0.14746 & 0.14750 & 0.91208 \\
+I3 bỏ \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} & 0.14756 & 0.14773 & 0.91180 \\
+I3 bỏ nhóm D & 0.14783 & 0.14802 & 0.91145 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+\item Bước H × K (I1) gần như không thay đổi kết quả.
+\item Bước H × U (I2) và U × K (I3) giảm rõ RMSE.
+\item I4 chỉ tốt hơn I3 0.00008 RMSE trên validation.
+\item Bỏ \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} làm RMSE validation tăng 0.00015; bỏ cả nhóm D làm tăng 0.00044.
+\end{itemize}
+
+\textbf{Piecewise}\par
+\begin{table}[!htbp]
+\caption{Kết quả các cấu hình Piecewise}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=1.260\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.870\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.870\hsize\linewidth=\hsize\raggedleft\arraybackslash}X@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{CV RMSE} & \textbf{Val RMSE} \\
+\midrule
+S0 & 0.16032 & 0.16058 \\
+S1 & 0.15910 & 0.15922 \\
+S2 & 0.15891 & 0.15908 \\
+S3 & 0.15681 & 0.15681 \\
+S4 & 0.14934 & 0.14911 \\
+S5 & 0.14928 & 0.14894 \\
+\textbf{S6} & \textbf{0.14589} & \textbf{0.14607} \\
+S6 có clip & 0.14474 & 0.14487 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+\item Hai bước giảm RMSE nhiều nhất là S3 \ensuremath{\rightarrow} S4 (thêm tương tác \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} × \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}, giảm 0.0075 CV RMSE) và S5 \ensuremath{\rightarrow} S6 (thêm \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} × \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}, giảm 0.0034). S6 tốt hơn S5 ở cả 5 fold.
+\item Các hinge của \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} (S1, S2) và của các điểm số (S5) chỉ cải thiện rất nhỏ.
+\item \textbf{Knot \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA}:} phân vị 75\% (3.52) có CV RMSE 0.15681, tốt hơn phân vị 50\% (0.15765) và 90\% (0.15689) nhưng chênh với 90\% rất nhỏ.
+\item \textbf{Clip:} clip về [0, 4] giảm thêm khoảng 0.0012 RMSE trên cả CV và validation, không đổi hệ số.
+\end{itemize}
+
+\textbf{Polynomial (có nhóm D, validation RMSE)}\par
+\begin{table}[!htbp]
+\caption{RMSE validation theo bậc đa thức}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.720\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=1.080\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=1.080\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=1.120\hsize\linewidth=\hsize\raggedleft\arraybackslash}X@{}}
+\toprule
+\textbf{Bậc} & \textbf{OLS} & \textbf{Ridge} & \textbf{Lasso} \\
+\midrule
+1 & 0.16021 & 0.16020 & 0.16027 \\
+2 & 0.15826 & 0.15823 & 0.15823 \\
+3 & 0.15696 & 0.15695 & 0.15690 \\
+\textbf{4} & 0.15643 & 0.15643 & \textbf{0.15636} \\
+5 & 0.15663 & 0.15663 & 0.15651 \\
+6 & 0.15705 & 0.15705 & 0.15671 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+\item Validation RMSE giảm đến bậc 4 rồi tăng lại ở bậc 5 - 6, trong khi train MSE vẫn tiếp tục giảm.
+\item Ba cách fit (OLS, Ridge, Lasso) chênh nhau rất ít ở mọi bậc.
+\item Có nhóm D chỉ tốt hơn không có nhóm D rất ít: MSE 0.02445 so với 0.02446 ở bậc 4.
+\end{itemize}
+
+\textbf{Elastic Net (validation)}\par
+\begin{table}[!htbp]
+\caption{Kết quả các cấu hình Elastic Net}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=1.550\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.750\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=1.000\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.850\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.850\hsize\linewidth=\hsize\raggedleft\arraybackslash}X@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Số term} & \textbf{Hệ số khác 0} & \textbf{Val RMSE} & \textbf{Val R²} \\
+\midrule
+OLS I0 (không clip) & 39 & 39 & 0.16021 & 0.89627 \\
+OLS I3 (không clip) & 53 & 53 & 0.15069 & 0.90823 \\
+EN1 & 39 & 26 & 0.16037 & 0.89607 \\
+EN2 & 40 & 23 & 0.15959 & 0.89707 \\
+\textbf{EN3} & 54 & 35 & \textbf{0.15008} & \textbf{0.90897} \\
+EN3 bỏ \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} & 45 & 31 & 0.15019 & 0.90884 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+\item EN3 tốt hơn OLS I3 không clip 0.0006 RMSE, trong khi chỉ giữ 35 hệ số khác 0.
+\item Thêm Hc² (EN2) cải thiện ít; thêm các tương tác (EN3) cải thiện rõ.
+\item Bỏ \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} chỉ làm RMSE tăng 0.0001.
+\item Có 5 term tương tác được giữ trong khi cột riêng tương ứng (Ideation, \texttt{Summarizing\_\allowbreak{}Reading}) bị đưa về 0. Mô hình vì thế không giữ đúng tính phân cấp (hierarchy).
+\end{itemize}
+
+\textbf{Kiểm định F lồng nhau (train, n = 35,000):}
+
+Trên tập train, nhóm dùng kiểm định F để so sánh độ khớp của hai mô hình OLS khi thêm hoặc bỏ một nhóm cột và giữ nguyên phần còn lại.
+Ở các dòng “Bỏ”, mô hình OLS đầy đủ dùng cùng 54 cột đầu vào như Ridge và EN3.
+Partial R² cho biết nhóm cột đó giải thích thêm bao nhiêu phần sai số bình phương còn lại của mô hình rút gọn.
+
+\begin{table}[!htbp]
+\caption{Kiểm định F theo nhóm term}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=2.150\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.450\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.750\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.750\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.900\hsize\linewidth=\hsize\raggedleft\arraybackslash}X@{}}
+\toprule
+\textbf{Nhóm term} & \textbf{df} & \textbf{F} & \textbf{p} & \textbf{Partial R²} \\
+\midrule
+Thêm H × K (I0 \ensuremath{\rightarrow} I1) & 2 & 8.88 & 1.4e-4 & 0.0005 \\
+Thêm H × U (I1 \ensuremath{\rightarrow} I2) & 4 & 734.4 & < 1e-300 & 0.0775 \\
+Thêm U × K (I2 \ensuremath{\rightarrow} I3) & 8 & 192.8 & < 1e-300 & 0.0423 \\
+Thêm H × P, H × S (I3 \ensuremath{\rightarrow} I4) & 2 & 7.19 & 7.5e-4 & 0.0004 \\
+Bỏ Hc² khỏi 54 term & 1 & 392.1 & 8.7e-87 & 0.0111 \\
+Bỏ \texttt{Institutional\_\allowbreak{}Policy} & 2 & 50.0 & 2.0e-22 & 0.0029 \\
+Bỏ nhóm D (18 dummy) & 18 & 4.90 & 3.1e-11 & 0.0025 \\
+Bỏ \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} (9 dummy) & 9 & 5.52 & 1.2e-7 & 0.0014 \\
+Bỏ \texttt{Paid\_\allowbreak{}Subscription} & 1 & 39.3 & 3.7e-10 & 0.0011 \\
+Bỏ \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} (9 dummy) & 9 & 3.94 & 5.0e-5 & 0.0010 \\
+Bỏ \texttt{Major\_\allowbreak{}Category} & 4 & 1.89 & 0.11 & 0.0002 \\
+Bỏ \texttt{Tool\_\allowbreak{}Diversity} & 1 & 0.01 & 0.90 & 0.0000 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Kiểm định F cho điểm số và mã hóa one-hot}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xrrr@{}}
+\toprule
+\textbf{Biến (điểm số so với one-hot)} & \textbf{df} & \textbf{F} & \textbf{p} \\
+\midrule
+\texttt{Year\_\allowbreak{}of\_\allowbreak{}Study} & 3 & 81.7 & 1.2e-52 \\
+\texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} & 8 & 4.30 & 3.5e-5 \\
+\texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} & 8 & 3.43 & 6.0e-4 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Diễn giải hệ số}\label{sec:4.4}
+
+Bảng~\ref{tab:key-coefficients} minh họa GPA dự đoán chênh bao nhiêu khi thay đổi từng biến trong các điều kiện ghi ở mỗi dòng. Hệ số là chênh lệch GPA dự đoán khi giữ các biến khác cố định. Với biến one-hot, hệ số so với nhóm làm mốc so sánh. Hệ số ghi “Ridge” là của mô hình Ridge ở mục \ref{sec:3.2} (\ensuremath{\alpha} = 268.3); biến liên tục được đổi về đơn vị gốc bằng SD mà pipeline dùng để chuẩn hóa. Vì Ridge có term tương tác, hệ số của \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} và \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} là chênh lệch tại \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} trung bình của train, ở nhóm làm mốc so sánh của biến còn lại (\texttt{Advanced} với \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} hoặc \texttt{Copywriting/\allowbreak{}Drafting} với \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}).
+
+\begin{table*}[!tp]
+\caption{Hệ số hồi quy của các biến chính}\label{tab:key-coefficients}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.840\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.740\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.420\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Biến} & \textbf{Hệ số và cách đọc} & \textbf{Mô hình} \\
+\midrule
+\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} & +0.960 (Simple M03), +0.955 (Ridge), +0.962 (I3) GPA mỗi 1 điểm \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} & Simple, Ridge, I3 \\
+\texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} & +0.0134 (Simple M02), +0.0136 (Ridge), +0.0137 (I3) GPA mỗi giờ & Simple, Ridge, I3 \\
+\texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} & -0.0013 GPA mỗi giờ (Simple M01). Ở Ridge và I3, độ dốc phụ thuộc \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} (bảng dưới); Ridge có thêm Hc² = -0.00018 GPA/giờ², nên đường dự đoán cong xuống ở mức giờ cao & Simple, Ridge, I3 \\
+\texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}: \texttt{Debugging/\allowbreak{}Troubleshooting} & +0.112 so với \texttt{Copywriting/\allowbreak{}Drafting} ở Prompt Advanced, nhưng chỉ +0.009 (Beginner) và +0.011 (Intermediate), vì term \texttt{Debugging/\allowbreak{}Troubleshooting} × Beginner = -0.103 và \texttt{Debugging/\allowbreak{}Troubleshooting} × Intermediate = -0.101 (Ridge) & Ridge \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Hệ số dương của \texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} = 10 là chênh lệch có điều kiện so với mức 1 khi đã kiểm soát \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours}, \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} (gồm \texttt{Direct\_\allowbreak{}Answer\_\allowbreak{}Generation}) và các tương tác trong mô hình.
+Với 138 mẫu ở mức 10, hệ số nhạy với mẫu huấn luyện và mức phạt.
+Hệ số giảm từ +0.037 khi $\alpha = 0.01$ (gần OLS) xuống +0.010 ở Ridge được chọn.
+
+Với từng tổ hợp \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} × \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}, bảng dưới cho biết GPA mà I3 dự đoán thay đổi bao nhiêu khi tăng số giờ GenAI thêm một giờ mỗi tuần.
+
+\begin{table}[!htbp]
+\caption{Độ dốc theo \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} theo \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} và \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=1.360\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.800\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=1.000\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.840\hsize\linewidth=\hsize\raggedleft\arraybackslash}X@{}}
+\toprule
+\textbf{\texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}} & \textbf{Advanced} & \textbf{Intermediate} & \textbf{Beginner} \\
+\midrule
+\texttt{Copywriting/\allowbreak{}Drafting} & +0.0031 & +0.0023 & +0.0028 \\
+\texttt{Debugging/\allowbreak{}Troubleshooting} & +0.0029 & +0.0021 & +0.0026 \\
+\textbf{\texttt{Direct\_\allowbreak{}Answer\_\allowbreak{}Generation}} & \textbf{-0.0128} & \textbf{-0.0136} & \textbf{-0.0131} \\
+Ideation & +0.0037 & +0.0029 & +0.0033 \\
+\texttt{Summarizing\_\allowbreak{}Reading} & +0.0034 & +0.0026 & +0.0031 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ở nhóm \texttt{Direct\_\allowbreak{}Answer\_\allowbreak{}Generation}, mỗi \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} thêm đi kèm GPA dự đoán giảm khoảng 0.013. Các nhóm còn lại có độ dốc dương nhưng rất nhỏ. Ridge cho cùng hình mẫu: tại \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} trung bình, ở Prompt Advanced, độ dốc là +0.0045 (\texttt{Copywriting/\allowbreak{}Drafting}), +0.0052 (\texttt{Debugging/\allowbreak{}Troubleshooting}), -0.0107 (\texttt{Direct\_\allowbreak{}Answer\_\allowbreak{}Generation}), +0.0056 (Ideation) và +0.0053 (\texttt{Summarizing\_\allowbreak{}Reading}) GPA mỗi giờ. Điều này giải thích vì sao tương quan đơn của \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} với GPA gần 0: hai chiều ngược nhau triệt tiêu khi gộp chung.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.29\textheight,keepaspectratio]{../outputs/interaction/runs/20261124_220945_a68cb6d/figures/09_conditional_slopes.png}
+\caption{Thay đổi GPA dự đoán của I3 khi tăng một giờ GenAI mỗi tuần và giữ các đầu vào khác cố định.
+Mỗi ô ứng với một tổ hợp \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} và \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}, tính bằng điểm GPA trên mỗi giờ.
+Hàng \texttt{Direct\_\allowbreak{}Answer\_\allowbreak{}Generation} có độ dốc âm khoảng -0.013 ở cả ba mức kỹ năng.}\label{fig:18}
+\end{figure}
+
+\subsection{Kiểm tra phần dư của mô hình Ridge}\label{sec:4.5}
+
+Phần dư được tính bằng GPA thực tế trừ GPA dự đoán ($e_i=y_i-\hat y_i$).
+Phần dư dương cho biết mô hình dự đoán thấp hơn thực tế.
+Nhóm kiểm tra phần dư của Ridge (mô hình dùng để diễn giải ở mục \ref{sec:4.4}, có clip) trên validation, không dùng test.
+RMSE tính lại đúng 0.14788.
+
+\begin{figure*}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.47\textheight,keepaspectratio]{../reports/figures/F60_ridge_residual_diagnostics.png}
+\caption{Hai biểu đồ phần dư của Ridge trên validation sau khi cắt dự đoán về [0, 4].
+Hình trái vẽ GPA thực tế trừ GPA dự đoán, với đường ngang đánh dấu phần dư bằng 0.
+Hình phải so sánh các phân vị phần dư với phân vị chuẩn, cho thấy các điểm phần lớn bám sát đường tham chiếu.}\label{fig:19}
+\end{figure*}
+
+\begin{itemize}
+\item \textbf{Phân phối phần dư:} trung bình +0.005, SD 0.148, skewness -0.06, excess kurtosis 0.14. Q-Q plot bám sát đường chuẩn; 95.5\% phần dư nằm trong ±0.3 điểm GPA.
+\item \textbf{Không lệch có hệ thống theo nhóm:} độ lệch trung bình theo \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} nằm trong ±0.014, theo \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} trong ±0.010, theo phần tư \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} trong ±0.020.
+\item \textbf{Phương sai gần không đổi:} ở vùng dự đoán dưới 3.8 (chưa chạm trần), RMSE từng khoảng chỉ dao động từ 0.155 đến 0.162. Hồi quy bình phương phần dư theo giá trị dự đoán có R² = 0.005.
+\item \textbf{Sai số ở nhóm đạt GPA tối đa:} 713 sinh viên validation (9.5\%) có GPA đúng bằng 4.0 và bị dự đoán thấp hơn trung bình 0.068. Phần dư dương bị chặn bởi đường “4 - dự đoán” (đường chéo ở góc phải hình trái), nên ở vùng dự đoán 3.5 - 3.8 phần dư lệch dương (+0.027). Dự đoán tuyến tính có thể vượt mức tối đa 4.0. Clip đưa các giá trị đó về 4.0.
+\end{itemize}
+
+\begin{table}[!htbp]
+\caption{Phần dư trung bình và RMSE theo nhóm}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=1.920\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.600\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.800\hsize\linewidth=\hsize\raggedleft\arraybackslash}X>{\hsize=0.680\hsize\linewidth=\hsize\raggedleft\arraybackslash}X@{}}
+\toprule
+\textbf{Nhóm} & \textbf{n} & \textbf{Phần dư trung bình} & \textbf{RMSE} \\
+\midrule
+\texttt{Copywriting/\allowbreak{}Drafting} & 1,761 & +0.0045 & 0.1411 \\
+\texttt{Debugging/\allowbreak{}Troubleshooting} & 1,869 & +0.0142 & 0.1484 \\
+\textbf{\texttt{Direct\_\allowbreak{}Answer\_\allowbreak{}Generation}} & 942 & +0.0058 & \textbf{0.1651} \\
+Ideation & 1,640 & +0.0013 & 0.1488 \\
+\texttt{Summarizing\_\allowbreak{}Reading} & 1,288 & -0.0035 & 0.1416 \\
+GPA thực tế < 4.0 & 6,787 & -0.0016 & 0.1510 \\
+GPA thực tế = 4.0 & 713 & +0.0682 & 0.1140 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\texttt{Direct\_\allowbreak{}Answer\_\allowbreak{}Generation} là nhóm có sai số lớn nhất (0.165 so với 0.141 - 0.149 ở bốn nhóm còn lại), và cũng là nhóm có độ dốc \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} âm ở mục \ref{sec:4.4}. Báo cáo chưa tìm nguyên nhân, nên hệ số của nhóm này đáng tin kém hơn các nhóm còn lại. Phần dư chỉ kiểm tra giả định tuyến tính và phương sai của mô hình. Nó không chứng minh hiệu ứng có thật ngoài bộ dữ liệu synthetic này.
+
+
+\Needspace{16\baselineskip}
+\section{Kết luận}\label{sec:5}
+
+\textbf{RQ1: các đặc trưng GenAI chỉ đóng góp thêm một phần nhỏ so với nền học tập.}
+Các cấu hình dưới đây dùng dự đoán Raw trên cùng validation, với các tham số fit trên train của bản chia chuẩn.
+Hai mốc OLS nhóm A và A + B giữ biến số ở đơn vị gốc và dùng one-hot bỏ cột của nhóm làm mốc so sánh cho biến phân loại.
+
+\begin{table}[H]
+\caption{Đóng góp của các nhóm biến trên validation (Raw)}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xrr@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{RMSE} & \textbf{R²} \\
+\midrule
+Simple M03, chỉ \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} & 0.18687 & 0.85887 \\
+OLS nhóm A, gồm \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA}, \texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours}, \texttt{Year\_\allowbreak{}of\_\allowbreak{}Study} và \texttt{Major\_\allowbreak{}Category} & 0.16623 & 0.88833 \\
+OLS nhóm A + B, thêm năm biến sử dụng GenAI & 0.16087 & 0.89541 \\
+OLS I0, thêm nhóm C và D để đủ 12 biến gốc & 0.16021 & 0.89627 \\
+Interaction I3, thêm 14 term tương tác vào I0 & 0.15069 & 0.90823 \\
+Piecewise S6, dùng hinge và tương tác & 0.14607 & 0.91378 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+So với OLS chỉ có biến học tập, thêm năm biến GenAI dưới dạng các cột riêng sau mã hóa giảm RMSE 0.00536 và tăng R² 0.00709, tính trước khi làm tròn.
+Thêm \texttt{Institutional\_\allowbreak{}Policy} và hai biến tâm lý giảm thêm 0.00066 RMSE.
+Các tương tác trong I3 giảm thêm 0.00952 RMSE so với I0, cho thấy mô hình dự đoán tốt hơn khi cho phép mối liên hệ giữa \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} và GPA thay đổi theo nhóm.
+
+\textbf{RQ2: quan hệ giữa \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} và GPA không tuyến tính đồng nhất; nó phụ thuộc chủ yếu vào \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} và gần như không phụ thuộc \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}.} Phi tuyến có nhưng nhỏ: Hc² có partial R² 0.011 (mục \ref{sec:4.3}), và hinge \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} chỉ giảm CV RMSE 0.0012 và 0.0002 (Piecewise). Phụ thuộc \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}: \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} × \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} giảm CV RMSE 0.0063, lớn nhất trong 25 cặp ở bảng sàng lọc (mục \ref{sec:2.4}). Độ dốc theo \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} ở \texttt{Direct\_\allowbreak{}Answer\_\allowbreak{}Generation} khoảng -0.013 GPA/giờ, còn các \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} khác dương rất nhỏ (+0.002 đến +0.004 GPA/giờ; mục \ref{sec:4.4}). Gần như không phụ thuộc \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}: \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} × \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} chỉ giảm CV RMSE 0.000013. \texttt{Direct\_\allowbreak{}Answer\_\allowbreak{}Generation} cũng là nhóm có sai số lớn nhất (RMSE 0.165, mục \ref{sec:4.5}), nên kết luận cho nhóm này kém chắc chắn hơn.
+
+\begin{table}[H]
+\noindent{\normalsize\bfseries Theo từng mô hình\par}
+\caption{Kết luận theo từng mô hình}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.360\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.640\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Kết luận rút ra} \\
+\midrule
+Simple LR & \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} riêng lẻ có khả năng giải thích tuyến tính rất hạn chế (R² gần 0); \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} là biến dự đoán mạnh nhất. Clip chỉ đưa dự đoán về miền hợp lệ, hệ số không đổi, nên metric tốt hơn là nhờ phép chiếu. \\
+Ridge & Với n = 35,000 và đa cộng tuyến thấp đến vừa phải (54 term, VIF lớn nhất 9.57), Ridge không cải thiện RMSE so với OLS trên cùng tập đặc trưng (kém khoảng 0.001). Clip ở 4.0 có tác dụng lớn hơn việc chọn Ridge hay OLS. Phần cải thiện lớn so với OLS chỉ có các cột riêng sau mã hóa đến từ Hc² và các term tương tác. Lợi ích của L2 là hệ số ít dao động hơn, rõ nhất ở các term \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} × \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} (SD giảm 42 - 48\%) và các mức hiếm. Ridge hợp lý khi cần hệ số nhóm hiếm và hệ số tương tác ít dao động, chấp nhận chúng bị kéo về 0. \\
+Interaction & I3 được chọn vì I4 chỉ cải thiện rất nhỏ so với việc thêm 2 term (parsimony). I3 cũng dễ trình bày độ dốc theo \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} và \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} hơn. \\
+Piecewise & Tương tác với \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} (S4) và \texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} × \texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} (S6) cho cải thiện lớn nhất. Hinge cho các điểm số chỉ cải thiện nhỏ. S6 tốt nhất. Clip (S6 có clip) giảm thêm sai số mà không đổi hệ số. \\
+Polynomial & Mô hình chọn là Lasso \ensuremath{\alpha} = 0.0001, bậc 4, có nhóm D. Bậc 4 là tối ưu ở cả hai tập biến (không có và có nhóm D); bậc 5 - 6 quá khớp và tăng sai số validation. Nhóm D (tâm lý) chỉ đóng góp điều chỉnh biên; \texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} và thói quen học tập là các biến dự đoán chính. \\
+Elastic Net & Mô hình chọn giữ 35/54 hệ số mà RMSE vẫn trong 1 SE của mô hình tốt nhất, nên nhiều term không có đóng góp có điều kiện. l1\_\allowbreak{}ratio = 1.0 nên thực chất là Lasso. Phạt theo từng cột dummy làm 5 term tương tác được giữ trong khi cột riêng tương ứng bị đưa về 0, vi phạm tính phân cấp. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\Needspace{4\baselineskip}
+\textbf{Ý chung xuyên suốt các mô hình:}
+
+\begin{itemize}
+\item \textbf{Biến tâm lý đóng góp không đáng kể:} bỏ \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} hoặc cả nhóm D chỉ làm RMSE thay đổi ở mức 0.0001 - 0.0004 (Interaction, Polynomial, Elastic Net).
+\item \textbf{Dự đoán vượt GPA tối đa:} Các mô hình dự đoán GPA trên 4.0 ở khoảng 3 - 6\% số mẫu test.
+  Đưa dự đoán về thang [0, 4] giúp giảm sai số và giữ nguyên hệ số của mô hình.
+\item \textbf{Giới hạn:} dữ liệu synthetic và thời điểm đo các biến hành vi, tâm lý chưa được xác minh. Vì vậy các kết quả chỉ là liên hệ dự đoán trong mô hình, không khái quát cho sinh viên thật và không suy ra quan hệ nhân quả.
+\end{itemize}
+
+
+\FloatBarrier
+\setlength{\intextsep}{8pt}
+\section{Ứng dụng}\label{sec:6}
+
+Ứng dụng giúp sinh viên ước lượng GPA cuối học kỳ từ hồ sơ học tập và thói quen sử dụng GenAI.
+Với biểu đồ what-if, sinh viên có thể thử thay đổi một đầu vào, chẳng hạn số giờ tự học mỗi tuần, để xem GPA dự đoán thay đổi thế nào khi giữ nguyên các thông tin khác.
+Vì mô hình được huấn luyện trên dữ liệu nhân tạo, các dự đoán chỉ có giá trị tham khảo khi xem xét các kịch bản.
+
+Ứng dụng hiện tại dùng React 19 và TypeScript ở frontend, Vite để chạy phát triển và build giao diện, cùng FastAPI và Uvicorn ở backend Python.
+Giao diện gọi API để nạp hồ sơ mẫu, dự đoán GPA, vẽ đường what-if và lấy các chỉ số validation.
+Khi chạy bằng Docker, frontend được build thành tệp tĩnh và FastAPI phục vụ cả giao diện lẫn API trên cùng cổng.
+Bản Streamlit trước đây vẫn được lưu trong thư mục \texttt{app/}. App dùng lại 6 mô hình đã train và lưu sẵn, không train lại. App có ba trang, chọn ở thanh bên trái: Tổng quan, Thử dự đoán và So sánh.
+
+\par\addvspace{\medskipamount}
+\noindent\begin{minipage}{\columnwidth}
+\subsection{Tính năng chính}\label{sec:6.1}
+
+\begin{table}[H]
+\caption{Các tính năng của ứng dụng}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.520\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.480\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Yêu cầu của đề} & \textbf{Cách app đáp ứng} \\
+\midrule
+Nhập dữ liệu hoặc chỉnh feature để dự đoán & Trang Thử dự đoán: chọn 1 trong 6 mô hình, nhập hồ sơ sinh viên qua form 12 biến. Nút “Dữ liệu mẫu” nạp hồ sơ từ train. Với Simple, người dùng chọn biến thể M01 - M05; form đánh dấu các trường mà biến thể đang chọn không dùng. \\
+Hiển thị kết quả rõ ràng & Ô “GPA dự đoán” hiện giá trị với 3 chữ số thập phân, cập nhật khi bấm nút dự đoán. Nếu dự đoán nằm ngoài [0, 4], app hiện cảnh báo và giữ nguyên giá trị (không clip). \\
+Trực quan hóa ảnh hưởng của biến đầu vào & Đường what-if: chọn một biến (GPA trước kỳ, giờ tự học, \texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours}, số công cụ, mức phụ thuộc AI), cho biến đó chạy hết miền giá trị của train trong khi các biến khác giữ nguyên, rồi vẽ GPA dự đoán; chấm cam là hồ sơ hiện tại. Trang \textbf{So sánh} có thêm biểu đồ cột dự đoán của 6 mô hình cho cùng một hồ sơ và biểu đồ thực tế so với dự đoán trên validation. \\
+Thống kê hiệu năng (tùy chọn) & Trang So sánh: bảng MAE, RMSE và R² của sáu mô hình trên 7,500 dòng validation (mục \ref{sec:6.4}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\end{minipage}\par
+\addvspace{\medskipamount}
+
+\par\addvspace{\medskipamount}
+\noindent\begin{minipage}{\columnwidth}
+\subsection{Giao diện}\label{sec:6.2}
+
+Hình~\ref{fig:20} đến Hình~\ref{fig:24} được chụp từ bản React hiện tại, kết nối backend FastAPI.
+Bản React hiện tại giữ ba trang Tổng quan, Thử dự đoán và So sánh, với thao tác bấm nút để chạy dự đoán và so sánh.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{../docs/images/app/app_01_tong_quan.png}
+\caption{Trang Tổng quan hiển thị số mô hình, biến đầu vào và mẫu validation.}\label{fig:20}
+\end{figure}
+\end{minipage}\par
+\addvspace{\medskipamount}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{../docs/images/app/app_02_nhap_lieu.png}
+\caption{Trang Thử dự đoán với biểu mẫu nhập hồ sơ và mô hình Piecewise S6.}\label{fig:21}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{../docs/images/app/app_03_du_doan_what_if.png}
+\caption{GPA dự đoán và đường what-if theo giờ GenAI của mô hình Piecewise S6.}\label{fig:22}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{../docs/images/app/app_04_so_sanh_ho_so.png}
+\caption{GPA dự đoán của sáu mô hình trên cùng một hồ sơ.}\label{fig:23}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{../docs/images/app/app_05_hieu_nang.png}
+\caption{MAE, RMSE và R² của sáu mô hình trên 7,500 hồ sơ validation.}\label{fig:24}
+\end{figure}
+
+\par\addvspace{\medskipamount}
+\noindent\begin{minipage}{\columnwidth}
+\subsection{Đầu vào và đầu ra}\label{sec:6.3}
+
+\textbf{Đầu vào:} 12 biến, giống tập biến của mô hình. Miền giá trị lấy từ tập train.
+
+\begin{table}[H]
+\caption{Các trường nhập liệu của ứng dụng}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=1.310\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.980\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=0.710\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.000\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Biến} & \textbf{Tên trên app} & \textbf{Kiểu nhập} & \textbf{Miền giá trị} \\
+\midrule
+\texttt{Pre\_\allowbreak{}Semester\_\allowbreak{}GPA} & GPA trước học kỳ & Ô số & 1.183 - 3.998 \\
+\texttt{Traditional\_\allowbreak{}Study\_\allowbreak{}Hours} & Giờ tự học truyền thống & Ô số & 1.0 - 35.86 \\
+\texttt{Weekly\_\allowbreak{}GenAI\_\allowbreak{}Hours} & Giờ dùng AI mỗi tuần & Ô số & 0 - 40 \\
+\texttt{Tool\_\allowbreak{}Diversity} & Số công cụ & Danh sách & 1 - 5 \\
+\texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency} & Mức phụ thuộc AI & Danh sách & 1 - 10 \\
+\texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams} & Mức lo âu khi thi & Danh sách & 1 - 10 \\
+\texttt{Year\_\allowbreak{}of\_\allowbreak{}Study} & Năm học & Danh sách & 5 mức (\texttt{Freshman} đến \texttt{Graduate}) \\
+\texttt{Major\_\allowbreak{}Category} & Nhóm ngành & Danh sách & 5 mức \\
+\texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case} & Mục đích dùng AI & Danh sách & 5 mức \\
+\texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill} & Kỹ năng viết prompt & Danh sách & 3 mức \\
+\texttt{Institutional\_\allowbreak{}Policy} & Quy định của trường & Danh sách & 3 mức \\
+\texttt{Paid\_\allowbreak{}Subscription} & Có thuê bao trả phí & Danh sách & \texttt{True} / \texttt{False} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\end{minipage}\par
+\addvspace{\medskipamount}
+
+Cột “Tên trên app” ghi nhãn tiếng Việt đang hiển thị trong ứng dụng.
+Cột “Miền giá trị” dùng giá trị gốc khi nêu tên từng mức.
+
+\Needspace{4\baselineskip}
+\textbf{Đầu ra:}
+
+\begin{itemize}
+\item GPA dự đoán của mô hình đang chọn (một số thực, không clip).
+\item Đường what-if của biến đang khảo sát.
+\item \textbf{Trang So sánh:} dự đoán của cả 6 mô hình cho cùng hồ sơ, và bảng metric trên validation.
+\end{itemize}
+
+\subsection{Cách app dùng mô hình đã train}\label{sec:6.4}
+
+\begin{enumerate}
+\item \textbf{Nạp mô hình:} Backend nạp các mô hình lưu trong \texttt{outputs/} và cache trong tiến trình Python.
+Mỗi mô hình gồm bước tiền xử lý và estimator, riêng Simple lưu estimator cùng thông tin về biến và tập huấn luyện.
+\item \textbf{Dự đoán:} React gửi hồ sơ qua \texttt{POST /api/predict} khi người dùng bấm nút dự đoán.
+FastAPI kiểm tra đầu vào, tạo DataFrame một dòng và gọi \texttt{predict} của mô hình, rồi trả GPA và các điểm của đường what-if về giao diện.
+\Needspace{15\baselineskip}
+\item \textbf{Xử lý riêng:}
+\begin{itemize}
+\item \textbf{Simple:} React dùng các bản M01 - M05 chỉ fit trên 35,000 dòng train trong \texttt{outputs/simple/models/}.
+Vì vậy Simple được đánh giá trên validation, với chỉ số và biểu đồ tương ứng biến thể đang chọn.
+\item \textbf{Piecewise:} app nạp bản S6 one-hot ở mục \ref{sec:3.4}. \texttt{Year\_\allowbreak{}of\_\allowbreak{}Study} và \texttt{Institutional\_\allowbreak{}Policy} được truyền nguyên giá trị gốc, pipeline tự one-hot.
+\item \textbf{Ridge:} app nạp mô hình ở mục \ref{sec:3.2} (\ensuremath{\alpha} = 268.3); Hc² và 14 term tương tác do pipeline tự tạo. App tắt bước clip trong bộ nhớ để dự đoán thô, file \texttt{.joblib} không bị sửa.
+\end{itemize}
+\item \textbf{Dữ liệu:} app chỉ đọc train (miền giá trị của form, dữ liệu mẫu) và validation (bảng metric). App kiểm tra SHA-256 của hai file trước khi dùng. App không đọc tập test.
+\item \textbf{Khớp với mục \ref{sec:4}:} app tính metric trên validation không clip, nên số của app khớp cột RMSE (Raw) ở Bảng~\ref{tab:validation}: Piecewise 0.14607, Elastic Net 0.15008, Ridge 0.15043, Interaction 0.15069, Polynomial 0.15636 và Simple M03 0.18687. Trên validation, Ridge không clip dự đoán vượt 4.0 ở 393 dòng (5.24\%).
+\end{enumerate}
+
+\subsection{Video demo}\label{sec:6.5}
+
+\textit{Link video demo sẽ được bổ sung sau.}
+
+
+\FloatBarrier
+\begin{thebibliography}{7}
+
+\bibitem{ref1} L. Jadon, \textit{AI Impact on Students}, Kaggle Datasets, phiên bản 1, giấy phép CC0-1.0. \url{https://www.kaggle.com/datasets/laveshjadon/ai-impact-on-students}
+
+\bibitem{ref2} F. Pedregosa et al., “Scikit-learn: Machine Learning in Python”, \textit{Journal of Machine Learning Research}, 12, 2825-2830, 2011. \url{https://jmlr.org/papers/v12/pedregosa11a.html}
+
+\bibitem{ref3} G. James, D. Witten, T. Hastie, R. Tibshirani, \textit{An Introduction to Statistical Learning}, 2nd ed., Springer, 2021. \url{https://www.statlearning.com/}
+
+\bibitem{ref4} E. K. Amanda và N. Hendrastuty, “Prediksi IPK berdasarkan pola Generative AI, prompt engineering, dan jam belajar menggunakan machine learning”, \textit{Manufaktur}, 4(3), 125-139, 2026. \url{https://doi.org/10.61132/manufaktur.v4i3.1794}
+
+\bibitem{ref5} C. Amponsah, B. Kyiewu và L. Bessa-Simons, “Modelling a dataset-defined skill-retention outcome in generative AI-assisted learning: An exploratory machine-learning and explainability study”, \textit{Journal of Educational Technology and Online Learning}, 9(3), 568-581, 2026. \url{https://doi.org/10.31681/jetol.1991829}
+
+\bibitem{ref6} T. Hastie, R. Tibshirani và J. Friedman, \textit{The Elements of Statistical Learning}, 2nd ed., Springer, 2009.
+
+\bibitem{ref7} Thư viện dùng trong code: NumPy, pandas, Matplotlib, seaborn, SciPy, statsmodels, joblib.
+
+\end{thebibliography}
+
+\newpage
+\section*{Thuật ngữ}
+\begin{table}[H]
+\caption{Thuật ngữ dùng trong báo cáo}\label{tab:glossary}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.04}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.500\hsize\linewidth=\hsize\raggedright\arraybackslash}X>{\hsize=1.500\hsize\linewidth=\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Thuật ngữ} & \textbf{Ý nghĩa} \\
+\midrule
+Nhóm làm mốc so sánh (reference category) & Biến có k mức được mã hóa thành k - 1 cột 0/1. Mức đứng đầu theo thứ tự (bảng chữ cái với chuỗi, giá trị nhỏ nhất với số) không có cột riêng; hệ số của các mức khác là chênh lệch so với mức này. Bỏ một mức để tổng các cột không trùng với cột hệ số chặn. Các nhóm làm mốc trong báo cáo gồm Freshman (\texttt{Year\_\allowbreak{}of\_\allowbreak{}Study}), Arts (\texttt{Major\_\allowbreak{}Category}), \texttt{Copywriting/\allowbreak{}Drafting} (\texttt{Primary\_\allowbreak{}Use\_\allowbreak{}Case}), Advanced (\texttt{Prompt\_\allowbreak{}Engineering\_\allowbreak{}Skill}), Actively\_\allowbreak{}Encouraged (\texttt{Institutional\_\allowbreak{}Policy}), mức 1 (\texttt{Perceived\_\allowbreak{}AI\_\allowbreak{}Dependency}, \texttt{Anxiety\_\allowbreak{}Level\_\allowbreak{}During\_\allowbreak{}Exams}). \\
+Centering & Trừ đi trung bình của train, để giá trị 0 nghĩa là “bằng mức trung bình”. \\
+Main effect & Cột biểu diễn riêng một biến sau tiền xử lý, chẳng hạn điểm GPA đầu kỳ hoặc một cột 0/1 của biến phân loại. \\
+Term & Một cột đặc trưng trong mô hình, ứng với một hệ số. \\
+Hinge, knot & max(0, x - k) bằng 0 khi x \ensuremath{\leq} k và tăng theo x khi x > k, nên độ dốc được đổi tại điểm gãy k (knot). \\
+VIF & Đo mức một cột bị các cột khác giải thích. Ngưỡng 5 hoặc 10 là quy tắc kinh nghiệm để nhận diện đa cộng tuyến đáng chú ý \cite[§3.3.3]{ref3}. \\
+Condition number, full rank & Full rank nghĩa là không cột nào là tổ hợp tuyến tính của các cột khác. Condition number càng lớn thì hệ số càng nhạy với thay đổi nhỏ của dữ liệu. \\
+Rò rỉ thông tin (leakage) & Mô hình dùng thông tin mà lúc dự đoán thật chưa có. \\
+Ablation & Thí nghiệm bỏ bớt một biến hoặc một nhóm biến để xem kết quả thay đổi bao nhiêu. \\
+5-fold CV & Chia train thành 5 phần, lần lượt giữ 1 phần để đánh giá và fit trên 4 phần còn lại. \\
+Bootstrap, SE ghép cặp & Lấy mẫu lại có hoàn lại nhiều lần. SE là độ lệch chuẩn của kết quả qua các lần lấy mẫu. SE ghép cặp là SE của chênh lệch giữa hai mô hình, tính trên cùng các lần lấy mẫu. \\
+Phạt L1/L2 & Số hạng phạt nằm trong hàm mục tiêu của estimator (Ridge, Lasso, Elastic Net), không tạo cột đặc trưng mới. \\
+Quy tắc 1-SE & SE của RMSE qua 5 fold là độ lệch chuẩn chia căn 5. Trong các cấu hình có RMSE không vượt mức tốt nhất cộng 1 SE, chọn cấu hình đơn giản nhất (ít term nhất hoặc phạt mạnh nhất). Tham khảo \cite[§7.10]{ref6} và \cite[§6.1.3]{ref3}. \\
+Kiểm định F lồng nhau & So sánh hai mô hình, trong đó mô hình lớn có thêm một nhóm term. Giá trị p đánh giá bằng chứng chống lại giả thuyết rằng mọi hệ số của nhóm term thêm vào đều bằng 0 \cite[§3.2.2]{ref3}. \\
+Partial R², đóng góp có điều kiện & Tỉ lệ sai số bình phương còn lại mà một nhóm term giải thích thêm khi các term khác đã có trong mô hình. Partial R² đo mức cải thiện độ khớp. Giá trị p phản ánh bằng chứng chống lại giả thuyết rằng nhóm cột thêm vào có mọi hệ số bằng 0. \\
+CV ghép cặp & So sánh hai mô hình trên cùng 5 fold, tính chênh lệch RMSE theo từng fold. \\
+Tính phân cấp (hierarchy) & Khi có term tương tác, ví dụ H × U, thì vẫn giữ các cột riêng của H và U trong mô hình. \\
+Mean baseline & Mô hình luôn đoán bằng GPA trung bình của train. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

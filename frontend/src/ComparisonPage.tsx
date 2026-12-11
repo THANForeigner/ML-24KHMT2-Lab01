@@ -58,23 +58,23 @@ export default function ComparisonPage({ data, profile, variant, onVariantChange
   const [agreementRetry, setAgreementRetry] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    setValidationError('')
-    request<ValidationSummary>('/api/validation', { signal: controller.signal })
+    setValidation(null); setValidationError('')
+    request<ValidationSummary>(`/api/validation?variant=${encodeURIComponent(variant)}`, { signal: controller.signal })
       .then(value => { if (!controller.signal.aborted) setValidation(value) })
       .catch(err => { if (!controller.signal.aborted) setValidationError(err.message) })
     return () => controller.abort()
-  }, [validationRetry])
+  }, [variant, validationRetry])
   const eligible = validation?.metrics.filter(row => row.eligible).map(row => row.model) ?? []
   const selectedScatter = eligible.includes(scatterModel) ? scatterModel : eligible[0]
   useEffect(() => {
+    setAgreement(null); setAgreementError('')
     if (!selectedScatter) return
     const controller = new AbortController()
-    setAgreement(null); setAgreementError('')
-    request<Agreement>(`/api/agreement?model=${encodeURIComponent(selectedScatter)}`, { signal: controller.signal })
+    request<Agreement>(`/api/agreement?model=${encodeURIComponent(selectedScatter)}&variant=${encodeURIComponent(variant)}`, { signal: controller.signal })
       .then(value => { if (!controller.signal.aborted) setAgreement(value) })
       .catch(err => { if (!controller.signal.aborted) setAgreementError(err.message) })
     return () => controller.abort()
-  }, [selectedScatter, agreementRetry])
+  }, [selectedScatter, variant, agreementRetry])
   return <div className="comparison-page">
     <section className="page-heading comparison-heading"><div><p className="eyebrow">PHÂN TÍCH / 02</p><h1>Đặt các mô hình <span>cạnh nhau.</span></h1>
       <p>So sánh kết quả của cùng một hồ sơ, sau đó kiểm tra sai số trên tập validation.</p></div></section>
@@ -125,7 +125,7 @@ export default function ComparisonPage({ data, profile, variant, onVariantChange
       </section>
       <section className="comparison-section">
         <div className="comparison-section-heading"><div><p className="eyebrow">ĐÁNH GIÁ / {validation?.n_rows.toLocaleString('vi-VN') ?? '…'} DÒNG</p><h2>Hiệu năng trên tập validation</h2></div><span className="validation-tag">TEST KHÔNG THAM GIA</span></div>
-        <p className="comparison-description">Đánh giá chất lượng mô hình trên dữ liệu validation — không phải điểm số của hồ sơ đang nhập.</p>
+        <p className="comparison-description">Đánh giá chất lượng mô hình trên dữ liệu validation - không phải điểm số của hồ sơ đang nhập.</p>
         {validationError ? <div className="error-notice" role="alert">{validationError}<button onClick={() => setValidationRetry(validationRetry + 1)}>Thử lại</button></div> :
           !validation ? <p role="status" className="comparison-loading"><LoaderCircle className="spin" size={17} />Đang tính chỉ số validation…</p> :
           <div className="validation-layout"><div className="table-scroll validation-table" tabIndex={0} role="region" aria-label="Bảng chỉ số có thể cuộn ngang">
@@ -137,7 +137,7 @@ export default function ComparisonPage({ data, profile, variant, onVariantChange
             </tbody></table>
           </div><aside className="metric-guide"><h3>Đọc các chỉ số</h3><p><ArrowDown size={16} /><strong>MAE & RMSE</strong><span>Càng thấp càng tốt. Đơn vị sai số là điểm GPA.</span></p>
             <p><ArrowUp size={16} /><strong>R²</strong><span>Càng cao càng tốt; có thể âm. Không phải phần trăm chính xác.</span></p>
-            <p className="guide-note">Simple đã fit trên train + validation, nên không chấm lại trên validation.</p>
+            <p className="guide-note">Simple chỉ fit trên train; chỉ số và biểu đồ validation dùng biến thể {variant} đang chọn.</p>
           </aside></div>}
       </section>
       <section className="comparison-section scatter-section">

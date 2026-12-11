@@ -34,7 +34,7 @@ COPY outputs/polynomial/models/selected_polynomial_pipeline.joblib ./outputs/pol
 COPY outputs/ridge/models/ridge_pipeline.joblib ./outputs/ridge/models/ridge_pipeline.joblib
 COPY outputs/ridge/metrics.json ./outputs/ridge/metrics.json
 COPY outputs/elastic_net/models/selected_elastic_net_pipeline.joblib ./outputs/elastic_net/models/selected_elastic_net_pipeline.joblib
-COPY outputs/simple/runs/20261125_105509_d606e49/models/M0*_raw_ols.joblib ./outputs/simple/runs/20261125_105509_d606e49/models/
+COPY outputs/simple/models/M0*_train_only.joblib ./outputs/simple/models/
 USER 10001:10001
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

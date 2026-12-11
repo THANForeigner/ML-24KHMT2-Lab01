@@ -21,7 +21,7 @@ SIMPLE_FEATURES = dict(zip(
      "Tool_Diversity", "Perceived_AI_Dependency"],
 ))
 PATHS = {
-    "Simple": "simple/runs/20261125_105509_d606e49/models/M03_raw_ols.joblib",
+    "Simple": "simple/models/M03_train_only.joblib",
     "Interaction": "interaction/models/selected.joblib",
     "Piecewise": "piecewise/runs/20261127_091846_736d882c/s6_train_only.joblib",
     "Polynomial": "polynomial/models/selected_polynomial_pipeline.joblib",
@@ -85,12 +85,13 @@ def schema():
 def estimator(name, variant="M03"):
     relative = PATHS[name]
     if name == "Simple":
-        relative = f"simple/runs/20261125_105509_d606e49/models/{variant}_raw_ols.joblib"
+        relative = f"simple/models/{variant}_train_only.joblib"
     path = ROOT / "outputs" / relative
     result = load_piecewise(path) if name == "Piecewise" else joblib.load(path)
     if name == "Simple":
         if (result["model_id"] != variant or result["feature"] != SIMPLE_FEATURES[variant]
-                or result["clipping"] or result["prediction_policy"] != "raw_ols"):
+                or result["clipping"] or result["prediction_policy"] != "raw_ols"
+                or result["fit_split"] != "train" or result["n_fit"] != len(training())):
             raise ValueError("Artifact Simple không đúng chính sách raw OLS.")
     if name == "Ridge":
         # Match the approved Streamlit policy, without modifying the artifact.
@@ -166,8 +167,8 @@ def compare(profile, variant):
 
 
 @lru_cache
-def validation_result(name):
-    if name == "Simple" or name not in PATHS:
+def validation_result(name, variant="M03"):
+    if name not in PATHS:
         raise ValueError("Mô hình không đủ điều kiện đánh giá validation.")
     if name == "Ridge":
         config = json.loads((ROOT / "outputs/ridge/metrics.json").read_text())
@@ -175,7 +176,7 @@ def validation_result(name):
             raise ValueError("Chưa xác minh Ridge chỉ fit trên train.")
     rows = validation_rows()
     actual = rows[TARGET]
-    predicted = infer(name, "M03", rows)
+    predicted = infer(name, variant, rows)
     metrics = {
         "model": name, "eligible": True, "reason": None,
         "mae": float(mean_absolute_error(actual, predicted)),
@@ -185,15 +186,11 @@ def validation_result(name):
     return metrics, pd.DataFrame({"actual": actual, "predicted": predicted})
 
 
-def validation_summary():
+def validation_summary(variant="M03"):
     metrics = []
     for name in PATHS:
-        if name == "Simple":
-            metrics.append({"model": name, "eligible": False, "mae": None, "rmse": None, "r2": None,
-                            "reason": "Artifact đã fit trên train + validation; không chấm lại trên validation."})
-            continue
         try:
-            metrics.append(validation_result(name)[0])
+            metrics.append(validation_result(name, variant)[0])
         except (OSError, ValueError, KeyError, AttributeError):
             logging.getLogger(__name__).exception("Validation unavailable: %s", name)
             metrics.append({"model": name, "eligible": False, "mae": None, "rmse": None, "r2": None,
@@ -201,8 +198,8 @@ def validation_summary():
     return {"n_rows": len(validation_rows()), "metrics": metrics}
 
 
-def agreement(name):
-    _, points = validation_result(name)
+def agreement(name, variant="M03"):
+    _, points = validation_result(name, variant)
     lo, hi = float(points.min().min()), float(points.max().max())
     return {
         "model": name, "n_rows": len(points),

@@ -1,46 +1,62 @@
 # Lab 01 — AI Impact on Students EDA
 
-## Web showcase GPA (Streamlit)
+## Ứng dụng GPA hiện tại - React + FastAPI
 
-Từ thư mục gốc, dùng Python 3.13 hoặc 3.14 (đã kiểm thử cài sạch với 3.14):
+Frontend dùng React 19, TypeScript và Vite trong `frontend/`.
+Backend dùng Python, FastAPI và Uvicorn trong `backend/`, nạp các mô hình scikit-learn bằng joblib.
+Docker build giao diện React và phục vụ các tệp tĩnh cùng API trên cổng 8000 trong container.
+
+### Chạy bằng Docker
 
 ```bash
-python3.13 -m venv .venv
+docker compose up --build -d --wait
+```
+
+Mở <http://localhost:8080>.
+Xem [hướng dẫn Docker Compose](docs/DOCKER.md) để đổi cổng hoặc xem log.
+
+### Chạy trực tiếp
+
+Từ thư mục gốc, dùng Python 3.11 trở lên và Node.js 22.14 trở lên.
+
+```bash
+python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install -r requirements-web.txt -e .
+cd frontend
+npm ci
+npm run build
+cd ..
+python -m uvicorn backend.api:app --host 127.0.0.1 --port 8000
+```
+
+Mở <http://127.0.0.1:8000>.
+Giao diện có ba trang Tổng quan, Thử dự đoán và So sánh.
+Bấm nút dự đoán hoặc so sánh để gửi hồ sơ tới API.
+Khi chỉnh hồ sơ, kết quả cũ được đánh dấu để người dùng chạy lại.
+Ứng dụng giữ dự đoán GPA gốc, kể cả khi nằm ngoài [0, 4].
+
+Sáu mô hình được nạp từ `outputs/`.
+Simple dùng năm artifact `outputs/simple/models/M01_train_only.joblib` đến `M05_train_only.joblib`, chỉ fit trên 35,000 dòng train.
+Bảng validation đánh giá đủ sáu mô hình, với Simple theo biến thể đang chọn, và hiển thị MAE, RMSE, R² trên 7,500 hồ sơ.
+Ridge tắt clip trong bộ nhớ khi dự đoán, với RMSE validation Raw khoảng 0.15043.
+API xác minh SHA-256 của train và validation, cache mô hình và chỉ số trong tiến trình, và không đọc tập test.
+
+Xem [chi tiết phát triển và kiểm thử React](docs/REACT_SHOWCASE.md).
+Để chạy frontend với Vite và cập nhật giao diện khi sửa mã, khởi động backend ở cổng 8000 rồi chạy `npm run dev` trong `frontend/`, mở <http://127.0.0.1:5173>.
+
+### Bản Streamlit trước đây
+
+Mã nguồn Streamlit vẫn nằm trong `app/`.
+Bản này dùng cấu hình artifact riêng, trong đó Simple đã fit trên train + validation nên bị loại khỏi bảng chỉ số validation.
+Các ảnh giao diện trong báo cáo được chụp từ bản React hiện tại.
+
+```bash
 python -m pip install -r requirements-showcase.txt
 python -m streamlit run app/app.py
 ```
 
-Mở `http://localhost:8501`. Chọn **Thử dự đoán**, chọn thuật toán, sửa một đầu vào
-hoặc bấm **Điền dữ liệu mẫu**. GPA và đường dự đoán cập nhật ngay. Chuyển sang
-**So sánh** để dùng lại hồ sơ vừa nhập và xem MAE, MSE, RMSE, R² trên cùng tập validation.
-
-Ứng dụng dùng sáu model đã lưu trong `outputs/`:
-Simple (M01–M05 `raw_ols`, không clipping), Interaction, Piecewise (S6),
-Polynomial, Ridge và Elastic Net. Dropdown hiển thị tiếng Việt nhưng chuyển
-giá trị gốc cho pipeline. Piecewise S6 dùng adapter inference để tải các
-transformer được notebook lưu dưới `__main__`, không fit lại. Đây là bản S6 one-hot
-(năm học và quy định mã hóa one-hot, 56 term) trong
-`outputs/piecewise/runs/20261127_091846_736d882c/`, khớp `final_model_onehot.json`.
-Simple cho chọn biến đầu vào: M01 dùng giờ AI, M02 dùng giờ tự học, M03 dùng GPA
-trước học kỳ (mặc định), M04 dùng số công cụ và M05 dùng mức phụ thuộc AI.
-Mỗi biến thể là một hồi quy đơn chỉ dùng **một biến**. Các artifact Simple đã fit
-trên train + validation, nên web chỉ dùng chúng để thử profile và so sánh trên
-một hồ sơ, **không** chấm lại trên validation.
-Ridge dùng estimator đã fit bên trong pipeline lưu sẵn để dự đoán **không clipping**;
-artifact không bị chỉnh sửa hay fit lại. Do đó RMSE validation trên web là của
-bản no-clip (xấp xỉ 0.16066), khác RMSE của bản clip trong `outputs/ridge/metrics.json`
-(xấp xỉ 0.15877). Dự đoán ngoài miền GPA 0–4 được giữ nguyên, không tự điều chỉnh.
-
-Các model được đọc từ artifact của bản `main` tại `b472b8d`; không cần chạy lại notebook.
-Nếu một file bị thiếu, khôi phục
-file tương ứng từ bản clone. Các cột đầu vào lấy từ train; SHA-256 của train và
-validation được kiểm tra theo `data/metadata.json`. Web không dùng dữ liệu test.
-Riêng Ridge của snapshot này có `refit_on_trval=false`, `n_fit=35000` trong
-`outputs/ridge/metrics.json`. Artifact Ridge được lưu lại bằng sklearn 1.9.1 sau khi chạy lại
-notebook với Anxiety; test showcase đối chiếu GPA mẫu và RMSE validation đã lưu.
-
-Kiểm thử luồng giao diện: `python -m pytest -q tests/test_showcase.py`.
+Mở <http://localhost:8501> để xem bản Streamlit.
 
 ## Elastic Net Regression — trạng thái hiện tại
 
@@ -97,18 +113,6 @@ Notebook: `notebooks/sources/rigde_regression/ridge_regression.ipynb`; cột, ti
 Notebook chính: [notebooks/kaggle/01_eda.ipynb](notebooks/kaggle/01_eda.ipynb). Yêu cầu được triển khai theo [brief.md](brief.md).
 
 Notebook tự đọc CSV thực tế trong **`archive/`**, không sửa file gốc, không giải nén hay tải dữ liệu khi chạy. Nếu có nhiều CSV phù hợp, đặt `DATA_PATH` ở cell cấu hình đầu tiên. Target là `Post_Semester_GPA`; `GPA_Change` chỉ dùng làm outcome phân tích.
-
-## React showcase
-
-Giao diện React gồm **Tổng quan**, **Thử dự đoán** và **So sánh**, kết nối sáu mô hình Python: xem [hướng dẫn chạy và kiểm thử](docs/REACT_SHOWCASE.md). Bản Streamlit vẫn được giữ lại.
-
-Chạy nhanh bằng Docker:
-
-```bash
-docker compose up --build -d --wait
-```
-
-Mở <http://localhost:8080>. Xem [hướng dẫn Docker Compose](docs/DOCKER.md) để đổi port, xem log, kiểm thử và dừng ứng dụng.
 
 ## Chạy
 

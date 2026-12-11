@@ -53,7 +53,7 @@ def test_predict_uses_real_models_and_returns_consistent_curve(client, profile, 
 ])
 def test_simple_variants_use_correct_saved_estimator(client, profile, variant, field):
     import joblib
-    bundle = joblib.load(f"outputs/simple/runs/20261125_105509_d606e49/models/{variant}_raw_ols.joblib")
+    bundle = joblib.load(f"outputs/simple/models/{variant}_train_only.joblib")
     expected = bundle["estimator"].predict(pd.DataFrame([profile])[[field]])[0]
     response = client.post("/api/predict", json={
         "model": "Simple", "variant": variant, "variable": field, "profile": profile,
@@ -119,7 +119,7 @@ def test_comparison_predicts_all_six_from_one_submitted_profile(client, profile)
         "Simple", "Interaction", "Piecewise", "Polynomial", "Ridge", "Elastic Net",
     ]
     assert [row["gpa"] for row in result["rows"]] == pytest.approx([
-        2.650811, 2.698924, 2.655914, 2.562398, 2.679466, 2.684647,
+        2.650098, 2.698924, 2.655914, 2.562398, 2.679466, 2.684647,
     ], abs=.000001)
 
 
@@ -136,16 +136,16 @@ def test_comparison_rejects_invalid_requests(client, payload):
     assert client.post("/api/compare", json=payload).status_code == 422
 
 
-def test_validation_scores_exclude_simple_and_use_all_rows(client):
+def test_validation_scores_include_simple_and_use_all_rows(client):
     response = client.get("/api/validation")
     assert response.status_code == 200, response.text
     result = response.json()
     assert result["n_rows"] == 7500
     rows = {row["model"]: row for row in result["metrics"]}
     assert set(rows) == {"Simple", "Interaction", "Piecewise", "Polynomial", "Ridge", "Elastic Net"}
-    assert rows["Simple"]["eligible"] is False
-    assert rows["Simple"]["rmse"] is None
-    assert "train + validation" in rows["Simple"]["reason"]
+    assert rows["Simple"]["eligible"] is True
+    assert rows["Simple"]["rmse"] > 0
+    assert rows["Simple"]["reason"] is None
     assert rows["Piecewise"]["rmse"] == pytest.approx(.14606594599645617)
     assert rows["Ridge"]["rmse"] == pytest.approx(.1504252985716311)
     assert rows["Interaction"]["r2"] == pytest.approx(.9082336734725989)
@@ -167,7 +167,7 @@ def test_agreement_returns_real_deterministic_sample_with_uncut_domain(client):
     assert result["points"][0]["predicted"] == pytest.approx(expected["gpa"])
 
 
-@pytest.mark.parametrize("model", ["Simple", "unknown", "../../artifact"])
+@pytest.mark.parametrize("model", ["unknown", "../../artifact"])
 def test_agreement_rejects_ineligible_or_unknown_models(client, model):
     assert client.get("/api/agreement", params={"model": model}).status_code == 422
 
@@ -187,3 +187,37 @@ def test_one_missing_artifact_does_not_hide_other_comparison_results(client, pro
     assert result["rows"][2]["gpa"] is None
     assert result["rows"][2]["error"]
     assert result["rows"][1]["gpa"] == pytest.approx(2.698924, abs=.000001)
+
+
+@pytest.mark.parametrize("variant", ["M01", "M02", "M03", "M04", "M05"])
+def test_simple_validation_and_agreement_use_train_only_fit(client, profile, variant):
+    from sklearn.linear_model import LinearRegression
+    from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
+    from backend import service
+
+    train = pd.read_csv("data/train/dataset.csv")
+    validation = pd.read_csv("data/validation/dataset.csv")
+    feature = service.SIMPLE_FEATURES[variant]
+    expected = LinearRegression().fit(train[[feature]], train[service.TARGET])
+    predicted = expected.predict(validation[[feature]])
+    actual = validation[service.TARGET]
+    response = client.get("/api/validation", params={"variant": variant})
+    assert response.status_code == 200
+    row = response.json()["metrics"][0]
+    assert row["eligible"] is True
+    assert row["mae"] == pytest.approx(mean_absolute_error(actual, predicted))
+    assert row["rmse"] == pytest.approx(root_mean_squared_error(actual, predicted))
+    assert row["r2"] == pytest.approx(r2_score(actual, predicted))
+    sample = validation.sample(800, random_state=42)
+    response = client.get("/api/agreement", params={"model": "Simple", "variant": variant})
+    assert response.status_code == 200
+    result = response.json()
+    assert result["n_rows"] == len(validation)
+    assert [point["predicted"] for point in result["points"]] == pytest.approx(expected.predict(sample[[feature]]))
+    response = client.post("/api/compare", json={"profile": profile, "variant": variant})
+    assert response.json()["rows"][0]["gpa"] == pytest.approx(expected.predict(pd.DataFrame([profile])[[feature]])[0])
+
+
+@pytest.mark.parametrize("endpoint", ["/api/validation", "/api/agreement?model=Simple"])
+def test_validation_endpoints_reject_invalid_simple_variant(client, endpoint):
+    assert client.get(endpoint, params={"variant": "M99"}).status_code == 422

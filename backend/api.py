@@ -86,20 +86,24 @@ def compare(request: ComparisonRequest):
 
 
 @app.get("/api/validation")
-def validation():
+def validation(variant: str = Query("M03")):
+    if variant not in service.SIMPLE_FEATURES:
+        raise HTTPException(status_code=422, detail="Biến thể Simple không hợp lệ.")
     try:
-        return service.validation_summary()
+        return service.validation_summary(variant)
     except (OSError, ValueError, KeyError) as exc:
         log.exception("Validation dataset unavailable")
         raise HTTPException(status_code=503, detail="Không tải được dữ liệu validation đã xác minh.") from exc
 
 
 @app.get("/api/agreement")
-def agreement(model: str = Query("Interaction")):
-    if model == "Simple" or model not in service.PATHS:
+def agreement(model: str = Query("Interaction"), variant: str = Query("M03")):
+    if variant not in service.SIMPLE_FEATURES:
+        raise HTTPException(status_code=422, detail="Biến thể Simple không hợp lệ.")
+    if model not in service.PATHS:
         raise HTTPException(status_code=422, detail="Mô hình không đủ điều kiện đánh giá validation.")
     try:
-        return service.agreement(model)
+        return service.agreement(model, variant)
     except (OSError, ValueError, KeyError, AttributeError) as exc:
         log.exception("Agreement data unavailable")
         raise HTTPException(status_code=503, detail="Không tải được biểu đồ validation cho mô hình này.") from exc
