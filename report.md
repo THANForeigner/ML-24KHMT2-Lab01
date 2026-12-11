@@ -1053,7 +1053,7 @@ Cột “Miền giá trị” dùng giá trị gốc khi nêu tên từng mức.
 
 ### 6.5 Video demo
 
-*Link video demo sẽ được bổ sung sau.*
+[Xem video demo ứng dụng trên YouTube](https://youtu.be/qY2pguWzPUg?si=Rtt6bbNDGXIkRQEM).
 
 ---
 
